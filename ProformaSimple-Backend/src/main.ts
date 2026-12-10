@@ -35,13 +35,13 @@ async function bootstrap() {
 
   app.enableShutdownHooks();
   const port = config.get('port', { infer: true });
-  await app.listen(port, '127.0.0.1');
-  console.log(`Profab API escuchando en http://127.0.0.1:${port}/api`);
+  await app.listen(port, '0.0.0.0');
+  console.log(`Salcot API escuchando en http://0.0.0.0:${port}/api`);
 }
 
 bootstrap().catch((error: unknown) => {
   console.error(
-    'No se pudo iniciar Profab (ProformaSimple). Revisa .env y la conexión MySQL.',
+    'No se pudo iniciar Salcot API. Revisa las variables de entorno y la conexión MySQL/TiDB.',
     error,
   );
   process.exitCode = 1;

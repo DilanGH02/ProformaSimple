@@ -5,6 +5,15 @@ import { DataSource } from 'typeorm';
 export class HealthController {
   constructor(@Inject('DATABASE') private readonly db: DataSource) {}
 
+  @Get('ping')
+  ping() {
+    return {
+      ok: true,
+      service: 'salcot-backend',
+      timestamp: new Date().toISOString(),
+    };
+  }
+
   @Get()
   async getHealth() {
     let database = 'down';
@@ -16,7 +25,7 @@ export class HealthController {
     }
     return {
       status: 'ok',
-      service: 'profab-backend',
+      service: 'salcot-backend',
       database,
       timestamp: new Date().toISOString(),
     };
