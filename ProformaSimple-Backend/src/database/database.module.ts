@@ -1,0 +1,40 @@
+import { Global, Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { join } from 'node:path';
+import { DataSource } from 'typeorm';
+import { Environment } from '../config/environment';
+import { DatabaseLifecycle } from './database.lifecycle';
+
+@Global()
+@Module({
+  providers: [
+    {
+      provide: 'DATABASE',
+      inject: [ConfigService],
+      useFactory: async (config: ConfigService<Environment, true>) =>
+        new DataSource({
+          type: 'mysql',
+          host: config.get('dbHost', { infer: true }),
+          port: config.get('dbPort', { infer: true }),
+          username: config.get('dbUsername', { infer: true }),
+          password: config.get('dbPassword', { infer: true }),
+          database: config.get('dbDatabase', { infer: true }),
+          entities: [
+            join(__dirname, '..', 'modules', '**', 'entity', '*.entity.{js,ts}'),
+          ],
+          synchronize: false,
+          charset: 'utf8mb4',
+          dateStrings: ['DATE'],
+          extra: {
+            connectionLimit: config.get('dbPoolSize', { infer: true }),
+          },
+          ssl: config.get('dbSsl', { infer: true })
+            ? { rejectUnauthorized: true }
+            : undefined,
+        }).initialize(),
+    },
+    DatabaseLifecycle,
+  ],
+  exports: ['DATABASE'],
+})
+export class DatabaseModule {}

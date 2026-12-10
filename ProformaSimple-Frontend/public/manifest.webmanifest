@@ -1,0 +1,18 @@
+{
+  "name": "ProformaSimple — Proformas y Control de Abonos",
+  "short_name": "ProformaSimple",
+  "description": "Crea proformas en PDF en 30 segundos, compártelas por WhatsApp y lleva el control de abonos de tus clientes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F3FA",
+  "theme_color": "#3B1278",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/proformasimple-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

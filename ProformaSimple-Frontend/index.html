@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#3B1278" />
+    <meta
+      name="description"
+      content="ProformaSimple — Proformas, recibos y control de abonos en 30 segundos para técnicos y trabajadores independientes."
+    />
+    <link rel="icon" type="image/svg+xml" href="/proformasimple-icon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <title>ProformaSimple — Control de Proformas y Abonos</title>
+    <script>
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('profab_theme')
+          var theme =
+            saved === 'dark' || saved === 'light'
+              ? saved
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+          document.documentElement.dataset.theme = theme
+          document.documentElement.style.colorScheme = theme
+        } catch {
+          // ignore
+        }
+      })()
+    </script>
+  </head>
+  <body class="bg-[#F5F3FA] text-slate-900 antialiased selection:bg-violet-700 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
