@@ -44,7 +44,7 @@ export async function api(path, { method = 'GET', body, auth = true, signal } = 
   } catch (error) {
     if (error.name === 'AbortError') throw error
     throw new ApiError(
-      'No se pudo conectar con el servidor de ProformaSimple. Verifica que el backend esté en ejecución.',
+      'No se pudo conectar con el servidor de Salcot. Verifica que el backend esté en ejecución.',
       0,
     )
   }

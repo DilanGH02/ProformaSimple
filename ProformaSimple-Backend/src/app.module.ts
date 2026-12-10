@@ -10,6 +10,7 @@ import { CotizacionesModule } from './modules/cotizaciones/cotizaciones.module';
 import { HealthModule } from './modules/health/health.module';
 import { NegociosModule } from './modules/negocios/negocios.module';
 import { PlantillasModule } from './modules/plantillas/plantillas.module';
+import { StorageModule } from './modules/storage/storage.module';
 import { SuscripcionesModule } from './modules/suscripciones/suscripciones.module';
 
 @Module({
@@ -17,6 +18,7 @@ import { SuscripcionesModule } from './modules/suscripciones/suscripciones.modul
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 240 }]),
     DatabaseModule,
+    StorageModule,
     AuthModule,
     PlantillasModule,
     NegociosModule,

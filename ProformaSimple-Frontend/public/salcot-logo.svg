@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 128" fill="none">
+  <defs>
+    <linearGradient id="salcotBgLogo" x1="16" y1="120" x2="112" y2="8" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#190833"/>
+      <stop offset="55%" stop-color="#3B1278"/>
+      <stop offset="100%" stop-color="#5B21B6"/>
+    </linearGradient>
+    <linearGradient id="salcotEmeraldLogo" x1="40" y1="106" x2="100" y2="55" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Isotipo Salcot -->
+  <rect width="128" height="128" fill="url(#salcotBgLogo)"/>
+  <rect x="2" y="2" width="124" height="124" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2"/>
+  <path d="M28 22H88L100 34V40H48V55H67L53 73H28V22Z" fill="#FFFFFF"/>
+  <path d="M100 106H40L28 94V88H80V73H61L75 55H100V106Z" fill="url(#salcotEmeraldLogo)"/>
+
+  <!-- Wordmark tipográfico -->
+  <text
+    x="156"
+    y="73"
+    font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="54"
+    letter-spacing="-1.6"
+  >
+    <tspan font-weight="800" fill="#131025">Sal</tspan><tspan font-weight="600" fill="#5B21B6">cot</tspan>
+  </text>
+  <text
+    x="158"
+    y="102"
+    font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="14"
+    font-weight="700"
+    letter-spacing="2"
+    fill="#64748B"
+  >
+    SALDOS · COTIZACIONES · RECIBOS
+  </text>
+</svg>

@@ -27,7 +27,7 @@ function loadEnvFile(filePath) {
 const BASE_TEMPLATES = [
   {
     codigo: 'moderna_profab',
-    nombre: 'Moderna Profab',
+    nombre: 'Moderna Salcot',
     subtitulo: 'Limpia y rápida para servicios técnicos',
     descripcion:
       'Encabezado moderno con íconos de contacto, bloque de trabajo y formas de pago visuales (SINPE / IBAN). Ideal para técnicos independientes.',
@@ -201,6 +201,7 @@ async function run() {
   const port = Number(process.env.DB_PORT || 3306);
   const user = process.env.DB_USERNAME || 'root';
   const password = process.env.DB_PASSWORD ?? '';
+  const useSsl = String(process.env.DB_SSL || 'false').toLowerCase() === 'true';
 
   const schemaSql = fs.readFileSync(
     path.join(rootDir, 'database', '01_SCHEMA.sql'),
@@ -218,6 +219,7 @@ async function run() {
     password,
     multipleStatements: true,
     charset: 'utf8mb4',
+    ssl: useSsl ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined,
   });
 
   try {
@@ -225,7 +227,7 @@ async function run() {
     if (process.argv.includes('--migrate-only')) {
       await connection.query('USE ??', [process.env.DB_DATABASE || 'proformasimple']);
       await migrateSchemaColumns(connection);
-      console.log('Esquema de ProformaSimple actualizado (incluye plantillas y cotizacion_metadatos).');
+      console.log('Esquema de Salcot actualizado (incluye plantillas y cotizacion_metadatos).');
       return;
     }
     await connection.query(schemaSql);

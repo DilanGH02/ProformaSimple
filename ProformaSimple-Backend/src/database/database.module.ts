@@ -29,7 +29,7 @@ import { DatabaseLifecycle } from './database.lifecycle';
             connectionLimit: config.get('dbPoolSize', { infer: true }),
           },
           ssl: config.get('dbSsl', { infer: true })
-            ? { rejectUnauthorized: true }
+            ? { minVersion: 'TLSv1.2', rejectUnauthorized: true }
             : undefined,
         }).initialize(),
     },

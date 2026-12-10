@@ -11,6 +11,12 @@ export interface Environment {
   dbSsl: boolean;
   jwtSecret: string;
   jwtExpiresIn: string;
+  r2AccountId: string;
+  r2Endpoint: string;
+  r2AccessKeyId: string;
+  r2SecretAccessKey: string;
+  r2BucketName: string;
+  r2PublicUrl: string;
 }
 
 export function validateEnvironment(
@@ -41,6 +47,12 @@ export function validateEnvironment(
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  const r2AccountId = String(values.R2_ACCOUNT_ID ?? '').trim();
+  const rawEndpoint = String(values.R2_ENDPOINT ?? '').trim().replace(/\/+$/, '');
+  const r2Endpoint =
+    rawEndpoint ||
+    (r2AccountId ? `https://${r2AccountId}.r2.cloudflarestorage.com` : '');
+
   return {
     nodeEnv: String(values.NODE_ENV ?? 'development'),
     port,
@@ -54,5 +66,11 @@ export function validateEnvironment(
     dbSsl: String(values.DB_SSL ?? 'false').toLowerCase() === 'true',
     jwtSecret,
     jwtExpiresIn: String(values.JWT_EXPIRES_IN ?? '7d'),
+    r2AccountId,
+    r2Endpoint,
+    r2AccessKeyId: String(values.R2_ACCESS_KEY_ID ?? '').trim(),
+    r2SecretAccessKey: String(values.R2_SECRET_ACCESS_KEY ?? '').trim(),
+    r2BucketName: String(values.R2_BUCKET_NAME ?? '').trim(),
+    r2PublicUrl: String(values.R2_PUBLIC_URL ?? '').trim().replace(/\/+$/, ''),
   };
 }

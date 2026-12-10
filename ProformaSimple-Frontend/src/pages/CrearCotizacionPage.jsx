@@ -11,6 +11,7 @@ import {
   buildCotizacionPdf,
   getTemplateById,
   isTemplateFieldEnabled,
+  prepareNegocioForPdf,
   shareOrDownloadCotizacionPdf,
 } from '../services/pdfService.js'
 import { DEFAULT_TEMPLATE_ID } from '../services/pdf/registry.js'
@@ -212,8 +213,9 @@ export default function CrearCotizacionPage() {
     setShowSuggestions(false)
   }
 
-  const handlePreview = () => {
+  const handlePreview = async () => {
     try {
+      const pdfNegocio = await prepareNegocioForPdf(negocio)
       const { doc } = buildCotizacionPdf(
         {
           consecutivo: editMeta?.consecutivo || negocio?.siguienteConsecutivo || 1,
@@ -271,7 +273,7 @@ export default function CrearCotizacionPage() {
                 ]
               : [],
         },
-        negocio,
+        pdfNegocio,
         suscripcion,
         { templateId: plantillaPdf },
       )

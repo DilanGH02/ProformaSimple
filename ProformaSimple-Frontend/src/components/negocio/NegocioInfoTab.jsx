@@ -1,4 +1,4 @@
-import { Store, Trash2, Upload } from 'lucide-react'
+import { Loader2, Store, Trash2, Upload } from 'lucide-react'
 import { MAX_LOGO_SIZE_MB } from '../../config/logo.js'
 import { COUNTRY_PRESETS } from '../../utils/formatters.js'
 
@@ -7,6 +7,8 @@ export default function NegocioInfoTab({
   patchForm,
   onSelectCountry,
   onLogoUpload,
+  onLogoRemove,
+  uploadingLogo = false,
 }) {
   return (
     <div className="business-grid grid items-start gap-4">
@@ -152,12 +154,21 @@ export default function NegocioInfoTab({
           </label>
 
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-violet-700 hover:bg-violet-800 text-xs font-bold text-white cursor-pointer transition">
-              <Upload aria-hidden="true" className="h-4 w-4" />
-              {form.logoUrl ? 'Cambiar logo' : 'Subir logo'}
+            <label
+              className={`inline-flex items-center gap-2 px-4 py-2.5 bg-violet-700 hover:bg-violet-800 text-xs font-bold text-white cursor-pointer transition ${
+                uploadingLogo ? 'opacity-60 pointer-events-none' : ''
+              }`}
+            >
+              {uploadingLogo ? (
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              ) : (
+                <Upload aria-hidden="true" className="h-4 w-4" />
+              )}
+              {uploadingLogo ? 'Subiendo...' : form.logoUrl ? 'Cambiar logo' : 'Subir logo'}
               <input
                 id="business-logo"
                 type="file"
+                disabled={uploadingLogo}
                 accept="image/png,image/jpeg,image/webp"
                 onChange={onLogoUpload}
                 className="sr-only"
@@ -166,8 +177,9 @@ export default function NegocioInfoTab({
             {form.logoUrl && (
               <button
                 type="button"
-                onClick={() => patchForm({ ...form, logoUrl: '' })}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-rose-200 bg-white text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                disabled={uploadingLogo}
+                onClick={onLogoRemove}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-rose-200 bg-white text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:opacity-50"
               >
                 <Trash2 className="w-4 h-4" />
                 Quitar

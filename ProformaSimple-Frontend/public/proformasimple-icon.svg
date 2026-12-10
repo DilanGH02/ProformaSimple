@@ -1,32 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
   <defs>
-    <linearGradient id="psBg" x1="16" y1="120" x2="112" y2="8" gradientUnits="userSpaceOnUse">
+    <linearGradient id="salcotBg" x1="16" y1="120" x2="112" y2="8" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#190833"/>
       <stop offset="55%" stop-color="#3B1278"/>
       <stop offset="100%" stop-color="#5B21B6"/>
     </linearGradient>
-    <linearGradient id="psFold" x1="80" y1="22" x2="102" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#34D399"/>
-      <stop offset="100%" stop-color="#059669"/>
+    <linearGradient id="salcotEmerald" x1="40" y1="106" x2="100" y2="55" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#34D399"/>
     </linearGradient>
   </defs>
-
-  <!-- Base arquitectónica a 90° -->
-  <rect width="128" height="128" fill="url(#psBg)"/>
+  <rect width="128" height="128" fill="url(#salcotBg)"/>
   <rect x="2" y="2" width="124" height="124" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2"/>
-
-  <!-- Monograma P + hoja de proforma con esquina superior derecha cortada a 45° -->
-  <path
-    fill-rule="evenodd"
-    clip-rule="evenodd"
-    d="M26 22H80L102 44V74H48V106H26V22ZM48 42V56H80V44L78 42H48Z"
-    fill="#FFFFFF"
-  />
-
-  <!-- Doblez esmeralda integrado en la esquina (símbolo de aprobación y saldo listo) -->
-  <path d="M80 22V44H102L80 22Z" fill="url(#psFold)"/>
-
-  <!-- Líneas de detalle y total en el espacio negativo inferior derecho -->
-  <rect x="60" y="84" width="24" height="6" fill="#C4B5FD"/>
-  <rect x="60" y="96" width="42" height="10" fill="#10B981"/>
+  <path d="M28 22H88L100 34V40H48V55H67L53 73H28V22Z" fill="#FFFFFF"/>
+  <path d="M100 106H40L28 94V88H80V73H61L75 55H100V106Z" fill="url(#salcotEmerald)"/>
 </svg>

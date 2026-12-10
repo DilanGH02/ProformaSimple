@@ -8,6 +8,10 @@ import {
 } from '../../common/utils/template.util';
 import { UsuarioEntity } from '../auth/entity/usuario.entity';
 import { PlantillasService } from '../plantillas/plantillas.service';
+import {
+  StorageService,
+  UploadedImageFile,
+} from '../storage/storage.service';
 import { UpdateNegocioDto } from './dto/negocio.dto';
 import { NegocioEntity } from './entity/negocio.entity';
 
@@ -16,9 +20,10 @@ export class NegociosService {
   constructor(
     @Inject('DATABASE') private readonly db: DataSource,
     private readonly plantillas: PlantillasService,
+    private readonly storage: StorageService,
   ) {}
 
-  async obtenerPorUsuario(usuarioId: number) {
+  private async ensureNegocioEntity(usuarioId: number): Promise<NegocioEntity> {
     const repo = this.db.getRepository(NegocioEntity);
     let negocio = await repo.findOne({
       where: { usuarioId, isActive: 1 },
@@ -47,7 +52,55 @@ export class NegociosService {
       );
     }
 
+    return negocio;
+  }
+
+  async obtenerPorUsuario(usuarioId: number) {
+    const negocio = await this.ensureNegocioEntity(usuarioId);
     return this.serializeWithPlantilla(negocio);
+  }
+
+  async subirLogo(usuarioId: number, file?: UploadedImageFile) {
+    const negocio = await this.ensureNegocioEntity(usuarioId);
+    const previousLogoUrl = negocio.logoUrl;
+    const previousKey = this.storage.extractKey(previousLogoUrl);
+
+    const { url, key } = await this.storage.uploadBusinessLogo(
+      { id: Number(negocio.id), nombre: negocio.nombre },
+      file,
+      1,
+    );
+    negocio.logoUrl = url;
+    negocio.modifiedBy = usuarioId;
+
+    const saved = await this.db.getRepository(NegocioEntity).save(negocio);
+    // Solo borra el archivo anterior si cambió de ruta/extensión (si es la misma key, R2 ya lo sobreescribió)
+    if (previousLogoUrl && previousKey && previousKey !== key) {
+      await this.storage.deleteByPublicUrl(previousLogoUrl);
+    }
+
+    return this.serializeWithPlantilla(saved);
+  }
+
+  async eliminarLogo(usuarioId: number) {
+    const negocio = await this.ensureNegocioEntity(usuarioId);
+    const previousLogoUrl = negocio.logoUrl;
+
+    negocio.logoUrl = null;
+    negocio.modifiedBy = usuarioId;
+    const saved = await this.db.getRepository(NegocioEntity).save(negocio);
+
+    if (previousLogoUrl) {
+      await this.storage.deleteByPublicUrl(previousLogoUrl);
+    }
+
+    return this.serializeWithPlantilla(saved);
+  }
+
+  async obtenerLogoInline(usuarioId: number) {
+    const negocio = await this.ensureNegocioEntity(usuarioId);
+    const dataUrl = await this.storage.getManagedImageAsDataUrl(negocio.logoUrl);
+    return { dataUrl: dataUrl || null };
   }
 
   async actualizar(
@@ -76,6 +129,8 @@ export class NegociosService {
         isActive: 1,
       });
     }
+
+    const previousLogoUrl = negocio.logoUrl;
 
     if (dto.plantillaId !== undefined || dto.plantillaPdf !== undefined) {
       const resolved = await this.plantillas.resolverParaUsuario(
@@ -126,6 +181,14 @@ export class NegociosService {
 
     negocio.modifiedBy = usuarioId;
     const saved = await repo.save(negocio);
+
+    if (
+      dto.logoUrl !== undefined &&
+      previousLogoUrl &&
+      previousLogoUrl !== saved.logoUrl
+    ) {
+      await this.storage.deleteByPublicUrl(previousLogoUrl);
+    }
 
     if (marcarOnboardingCompleto) {
       await this.db.getRepository(UsuarioEntity).update(usuarioId, {

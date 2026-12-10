@@ -23,6 +23,7 @@ import {
   buildSampleQuoteForPreview,
   getSupportedFieldsForTemplate,
   getTemplateById,
+  prepareNegocioForPdf,
 } from '../services/pdfService.js'
 import { DEFAULT_TEMPLATE_ID } from '../services/pdf/registry.js'
 import { formatPaymentDetails, parsePaymentDetails } from '../utils/paymentDetails.js'
@@ -74,6 +75,7 @@ export default function NegocioPage() {
   const [payment, setPayment] = useState(() => parsePaymentDetails(negocio?.datosPago))
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
   const [toast, setToast] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
   const previewDialog = useRef(null)
@@ -120,7 +122,7 @@ export default function NegocioPage() {
     }))
   }
 
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
     e.target.value = ''
@@ -131,22 +133,48 @@ export default function NegocioPage() {
       })
       return
     }
-    const reader = new FileReader()
-    reader.onload = () => {
-      patchForm((prev) => ({ ...prev, logoUrl: String(reader.result || '') }))
+    setUploadingLogo(true)
+    try {
+      const updated = await negocioApi.subirLogo(file)
+      setForm((prev) => ({ ...prev, logoUrl: updated.logoUrl || '' }))
+      updateNegocioState(updated, true)
+      setToast({ type: 'success', message: 'Logo subido a Cloudflare R2 correctamente.' })
+    } catch (err) {
+      setToast({
+        type: 'error',
+        message: err.message || 'No se pudo subir el logo a Cloudflare R2.',
+      })
+    } finally {
+      setUploadingLogo(false)
     }
-    reader.readAsDataURL(file)
   }
 
-  const handlePreviewTemplate = (templateId = form.plantillaPdf) => {
+  const handleLogoRemove = async () => {
+    setUploadingLogo(true)
     try {
-      const draftNegocio = {
+      const updated = await negocioApi.eliminarLogo()
+      setForm((prev) => ({ ...prev, logoUrl: '' }))
+      updateNegocioState(updated, true)
+      setToast({ type: 'success', message: 'Logo eliminado.' })
+    } catch (err) {
+      setToast({
+        type: 'error',
+        message: err.message || 'No se pudo eliminar el logo.',
+      })
+    } finally {
+      setUploadingLogo(false)
+    }
+  }
+
+  const handlePreviewTemplate = async (templateId = form.plantillaPdf) => {
+    try {
+      const draftNegocio = await prepareNegocioForPdf({
         ...negocio,
         ...form,
         datosPago: formatPaymentDetails(payment),
         plantillaPdf: templateId,
         plantillaConfig: tplConfig,
-      }
+      })
       const sampleQuote = buildSampleQuoteForPreview(draftNegocio)
       const { doc } = buildCotizacionPdf(sampleQuote, draftNegocio, suscripcion, { templateId })
       const blob = doc.output('blob')
@@ -288,6 +316,8 @@ export default function NegocioPage() {
             patchForm={patchForm}
             onSelectCountry={handleSelectCountry}
             onLogoUpload={handleLogoUpload}
+            onLogoRemove={handleLogoRemove}
+            uploadingLogo={uploadingLogo}
           />
         )}
         {activeTab === 'plantilla' && (

@@ -1,7 +1,7 @@
 {
-  "name": "ProformaSimple — Proformas y Control de Abonos",
-  "short_name": "ProformaSimple",
-  "description": "Crea proformas en PDF en 30 segundos, compártelas por WhatsApp y lleva el control de abonos de tus clientes.",
+  "name": "Salcot — Saldos y Cotizaciones",
+  "short_name": "Salcot",
+  "description": "Crea cotizaciones y proformas en PDF en 30 segundos, compártelas por WhatsApp y lleva el control real de saldos y abonos.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F5F3FA",
@@ -9,7 +9,7 @@
   "lang": "es",
   "icons": [
     {
-      "src": "/proformasimple-icon.svg",
+      "src": "/salcot-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

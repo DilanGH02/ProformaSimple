@@ -358,7 +358,7 @@ export function renderProformaComercial(cotizacion, negocio, suscripcion) {
       { align: 'center' },
     )
     if (suscripcion?.plan !== 'PRO') {
-      doc.text('Generado con ProformaSimple', margin, pageHeight - 4.5)
+      doc.text('Generado con Salcot', margin, pageHeight - 4.5)
     }
     if (pageCount > 1) {
       doc.text(`${page} / ${pageCount}`, right, pageHeight - 4.5, { align: 'right' })

@@ -5,7 +5,22 @@ import {
   METODOS_PAGO,
 } from '../utils/formatters.js'
 import { getTemplateById } from './pdf/registry.js'
-import { PDF_FONT, createPdf, drawBusinessLogo, pdfMoney } from './pdf/shared.js'
+import {
+  PDF_FONT,
+  createPdf,
+  drawBusinessLogo,
+  pdfMoney,
+  resolveLogoForPdf,
+} from './pdf/shared.js'
+
+export async function prepareNegocioForPdf(negocio) {
+  if (!negocio?.logoUrl || negocio.logoUrl.startsWith('data:image/')) {
+    return negocio
+  }
+  const resolvedLogo = await resolveLogoForPdf(negocio.logoUrl)
+  if (!resolvedLogo) return negocio
+  return { ...negocio, logoUrl: resolvedLogo }
+}
 
 export {
   PDF_TEMPLATES,
@@ -163,7 +178,7 @@ export function buildAbonoReceiptPdf(cotizacion, abono, negocio, suscripcion) {
       pageHeight - 10,
       { align: 'center' },
     )
-    if (suscripcion?.plan !== 'PRO') doc.text('Generado con ProformaSimple', margin, pageHeight - 5)
+    if (suscripcion?.plan !== 'PRO') doc.text('Generado con Salcot', margin, pageHeight - 5)
   }
 
   const safeNum = String(cotizacion.consecutivo || 1).padStart(4, '0')
@@ -177,14 +192,15 @@ export async function shareOrDownloadCotizacionPdf(
   openWhatsApp = true,
   options = {},
 ) {
-  const { doc, filename, meta } = buildCotizacionPdf(cotizacion, negocio, suscripcion, options)
+  const pdfNegocio = await prepareNegocioForPdf(negocio)
+  const { doc, filename, meta } = buildCotizacionPdf(cotizacion, pdfNegocio, suscripcion, options)
   const blob = doc.output('blob')
   const file = new File([blob], filename, { type: 'application/pdf' })
 
   const simbolo = negocio?.simboloMoneda || '₡'
   const moneda = negocio?.moneda || 'CRC'
   const summaryLines = [
-    `Hola ${cotizacion.clienteNombre}, te comparto ${meta.tituloCorto.toLowerCase()} ${cotizacion.consecutivoLabel} de *${negocio?.nombre || 'ProformaSimple'}*.`,
+    `Hola ${cotizacion.clienteNombre}, te comparto ${meta.tituloCorto.toLowerCase()} ${cotizacion.consecutivoLabel} de *${negocio?.nombre || 'Salcot'}*.`,
     `• Total: ${formatMoney(cotizacion.total, simbolo, moneda)}`,
   ]
   if (Number(cotizacion.totalAbonado) > 0) {
@@ -227,7 +243,8 @@ export async function shareOrDownloadCotizacionPdf(
 }
 
 export async function shareOrDownloadAbonoPdf(cotizacion, abono, negocio, suscripcion) {
-  const { doc, filename } = buildAbonoReceiptPdf(cotizacion, abono, negocio, suscripcion)
+  const pdfNegocio = await prepareNegocioForPdf(negocio)
+  const { doc, filename } = buildAbonoReceiptPdf(cotizacion, abono, pdfNegocio, suscripcion)
   const blob = doc.output('blob')
   const file = new File([blob], filename, { type: 'application/pdf' })
 

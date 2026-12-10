@@ -90,16 +90,16 @@ export default function AuthPage() {
 
         <div className="relative z-10 flex items-center gap-3">
           <img
-            src="/proformasimple-icon.svg"
-            alt="ProformaSimple"
+            src="/salcot-icon.svg"
+            alt="Salcot"
             className="w-11 h-11 shadow-lg ring-1 ring-white/20"
           />
           <div>
-            <span className="text-xl tracking-tight leading-none">
-              <strong className="font-extrabold text-white">Proforma</strong>
-              <span className="font-medium text-violet-300">Simple</span>
+            <span className="text-2xl tracking-tight leading-none">
+              <strong className="font-extrabold text-white">Sal</strong>
+              <span className="font-semibold text-emerald-300">cot</span>
             </span>
-            <p className="text-xs text-violet-200/90 mt-0.5">Control de Proformas y Abonos</p>
+            <p className="text-xs text-violet-200/90 mt-0.5">Saldos y Cotizaciones</p>
           </div>
         </div>
 
@@ -159,13 +159,13 @@ export default function AuthPage() {
         <div className="w-full max-w-md mx-auto profab-card rounded-3xl p-6 sm:p-8 space-y-6">
           {/* Marca en móvil */}
           <div className="lg:hidden flex items-center gap-3">
-            <img src="/proformasimple-icon.svg" alt="ProformaSimple" className="w-10 h-10 shadow-sm" />
+            <img src="/salcot-icon.svg" alt="Salcot" className="w-10 h-10 shadow-sm" />
             <div>
-              <h1 className="text-xl tracking-tight leading-none">
-                <strong className="font-extrabold text-[#2E1065]">Proforma</strong>
-                <span className="font-medium text-violet-600">Simple</span>
+              <h1 className="text-2xl tracking-tight leading-none">
+                <strong className="font-extrabold text-[#2E1065]">Sal</strong>
+                <span className="font-semibold text-emerald-600">cot</span>
               </h1>
-              <p className="text-xs text-slate-500">Control de Proformas y Abonos</p>
+              <p className="text-xs text-slate-500">Saldos y Cotizaciones</p>
             </div>
           </div>
 
@@ -278,7 +278,7 @@ export default function AuthPage() {
               ) : (
                 <>
                   <span>
-                    {mode === 'login' ? 'Entrar a ProformaSimple' : 'Continuar a mi negocio'}
+                    {mode === 'login' ? 'Entrar a Salcot' : 'Continuar a mi negocio'}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </>

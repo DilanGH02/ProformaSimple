@@ -51,17 +51,17 @@ export default function MainLayout() {
               className="flex items-center gap-2.5 min-w-0 cursor-pointer group"
             >
               <img
-                src="/proformasimple-icon.svg"
-                alt="ProformaSimple"
+                src="/salcot-icon.svg"
+                alt="Salcot"
                 className="w-8 h-8 shadow-md ring-1 ring-white/20 group-hover:scale-105 transition"
               />
-              <span className="text-lg sm:text-xl tracking-tight leading-none">
-                <strong className="font-extrabold text-white">Proforma</strong>
-                <span className="font-medium text-violet-300">Simple</span>
+              <span className="text-lg sm:text-2xl tracking-tight leading-none">
+                <strong className="font-extrabold text-white">Sal</strong>
+                <span className="font-semibold text-emerald-300">cot</span>
               </span>
               <span className="hidden sm:inline-block h-4 w-px bg-white/20 mx-1" />
               <span className="hidden sm:inline-block text-sm font-medium text-white/90 truncate">
-                Control de Proformas y Abonos
+                Saldos y Cotizaciones
               </span>
             </button>
 

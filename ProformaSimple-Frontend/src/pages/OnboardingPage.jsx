@@ -34,6 +34,7 @@ export default function OnboardingPage() {
     validezDiasDefecto: negocio?.validezDiasDefecto ?? 15,
   })
   const [saving, setSaving] = useState(false)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
   const [error, setError] = useState('')
 
   const handleSelectCountry = (preset) => {
@@ -47,19 +48,24 @@ export default function OnboardingPage() {
     }))
   }
 
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
+    e.target.value = ''
     if (file.size > MAX_LOGO_SIZE_BYTES) {
       setError(`El logo debe pesar como máximo ${MAX_LOGO_SIZE_MB} MB.`)
       return
     }
-    const reader = new FileReader()
-    reader.onload = () => {
-      setError('')
-      setForm((prev) => ({ ...prev, logoUrl: String(reader.result || '') }))
+    setError('')
+    setUploadingLogo(true)
+    try {
+      const updated = await negocioApi.subirLogo(file)
+      setForm((prev) => ({ ...prev, logoUrl: updated.logoUrl || '' }))
+    } catch (err) {
+      setError(err.message || 'No se pudo subir el logo a Cloudflare R2.')
+    } finally {
+      setUploadingLogo(false)
     }
-    reader.readAsDataURL(file)
   }
 
   const handleSubmit = async (e) => {
@@ -308,10 +314,15 @@ export default function OnboardingPage() {
                 </p>
               </div>
             </div>
-            <label className="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-violet-100 hover:bg-violet-200/80 text-xs font-bold text-violet-900 cursor-pointer transition shrink-0">
-              Subir imagen
+            <label
+              className={`inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-violet-100 hover:bg-violet-200/80 text-xs font-bold text-violet-900 cursor-pointer transition shrink-0 ${
+                uploadingLogo ? 'opacity-60 pointer-events-none' : ''
+              }`}
+            >
+              {uploadingLogo ? 'Subiendo...' : 'Subir imagen'}
               <input
                 type="file"
+                disabled={uploadingLogo}
                 accept="image/png,image/jpeg,image/webp"
                 onChange={handleLogoUpload}
                 className="hidden"

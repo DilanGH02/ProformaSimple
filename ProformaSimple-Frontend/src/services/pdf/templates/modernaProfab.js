@@ -502,7 +502,7 @@ export function renderModernaProfab(cotizacion, negocio, suscripcion) {
       pageHeight - 12,
       { align: 'center' },
     )
-    if (suscripcion?.plan !== 'PRO') doc.text('Generado con ProformaSimple', margin, pageHeight - 6)
+    if (suscripcion?.plan !== 'PRO') doc.text('Generado con Salcot', margin, pageHeight - 6)
     if (pageCount > 1) doc.text(page + ' / ' + pageCount, right, pageHeight - 6, { align: 'right' })
   }
   doc.setPage(pageCount)

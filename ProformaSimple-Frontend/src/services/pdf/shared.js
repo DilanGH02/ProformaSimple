@@ -3,8 +3,85 @@ import pdfRegular from '../../assets/pdf-fonts/NotoSans-Regular.ttf?inline'
 import pdfBold from '../../assets/pdf-fonts/NotoSans-Bold.ttf?inline'
 import pdfItalic from '../../assets/pdf-fonts/NotoSans-Italic.ttf?inline'
 import { formatMoney } from '../../utils/formatters.js'
+import { negocioApi } from '../profabApi.js'
 
 export const PDF_FONT = 'Noto Sans'
+
+const logoDataUrlCache = new Map()
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen del logo'))
+    reader.readAsDataURL(blob)
+  })
+}
+
+function normalizeImageDataUrlForPdf(dataUrl) {
+  if (!dataUrl || !dataUrl.startsWith('data:image/')) return Promise.resolve('')
+  if (dataUrl.startsWith('data:image/png') || dataUrl.startsWith('data:image/jpeg')) {
+    return Promise.resolve(dataUrl)
+  }
+  // Convierte WebP u otros formatos a PNG vía canvas para compatibilidad total con jsPDF
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = img.naturalWidth || img.width
+        canvas.height = img.naturalHeight || img.height
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return resolve(dataUrl)
+        ctx.drawImage(img, 0, 0)
+        resolve(canvas.toDataURL('image/png'))
+      } catch {
+        resolve(dataUrl)
+      }
+    }
+    img.onerror = () => resolve(dataUrl)
+    img.src = dataUrl
+  })
+}
+
+export async function resolveLogoForPdf(logoUrl) {
+  const clean = typeof logoUrl === 'string' ? logoUrl.trim() : ''
+  if (!clean) return ''
+
+  if (logoDataUrlCache.has(clean)) {
+    return logoDataUrlCache.get(clean)
+  }
+
+  let rawDataUrl = ''
+  if (clean.startsWith('data:image/')) {
+    rawDataUrl = clean
+  } else if (/^https?:\/\//i.test(clean)) {
+    try {
+      const response = await fetch(clean, { mode: 'cors' })
+      if (response.ok) {
+        const blob = await response.blob()
+        rawDataUrl = await blobToDataUrl(blob)
+      }
+    } catch {
+      // Si el bucket aún no tiene CORS configurado, usamos el fallback autenticado del backend
+    }
+
+    if (!rawDataUrl) {
+      try {
+        const inlineRes = await negocioApi.obtenerLogoInline()
+        if (inlineRes?.dataUrl) rawDataUrl = inlineRes.dataUrl
+      } catch {
+        // Sin logo embebido si falla la lectura remota
+      }
+    }
+  }
+
+  const normalized = rawDataUrl ? await normalizeImageDataUrlForPdf(rawDataUrl) : ''
+  if (normalized) {
+    logoDataUrlCache.set(clean, normalized)
+  }
+  return normalized
+}
 
 export function createPdf(format = 'a4') {
   const doc = new jsPDF({ unit: 'mm', format, putOnlyUsedFonts: true })

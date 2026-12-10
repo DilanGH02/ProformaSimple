@@ -96,7 +96,7 @@ export const TEMPLATE_FIELD_DEFS = {
 export const PDF_TEMPLATES = [
   {
     id: 'moderna_profab',
-    nombre: 'Moderna ProformaSimple',
+    nombre: 'Moderna Salcot',
     subtitulo: 'Limpia y rápida para servicios técnicos',
     descripcion:
       'Encabezado moderno con íconos de contacto, bloque de trabajo y formas de pago visuales (SINPE / IBAN). Ideal para técnicos independientes.',

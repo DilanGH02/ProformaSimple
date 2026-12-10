@@ -15,10 +15,10 @@ import OnboardingPage from '../pages/OnboardingPage.jsx'
 function FullPageSpinner() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-500">
-      <img src="/proformasimple-icon.svg" alt="ProformaSimple" className="w-12 h-12 shadow-sm" />
+      <img src="/salcot-icon.svg" alt="Salcot" className="w-12 h-12 shadow-sm" />
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Loader2 className="w-4 h-4 animate-spin" />
-        Cargando ProformaSimple...
+        Cargando Salcot...
       </div>
     </div>
   )

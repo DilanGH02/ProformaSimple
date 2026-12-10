@@ -43,6 +43,17 @@ export const negocioApi = {
   completarOnboarding(data) {
     return api('/negocio/onboarding', { method: 'POST', body: data })
   },
+  subirLogo(file) {
+    const formData = new FormData()
+    formData.append('file', file)
+    return api('/negocio/logo', { method: 'POST', body: formData })
+  },
+  eliminarLogo() {
+    return api('/negocio/logo', { method: 'DELETE' })
+  },
+  obtenerLogoInline() {
+    return api('/negocio/logo-inline')
+  },
 }
 
 export const clientesApi = {
