@@ -3,14 +3,14 @@ import { decimalTransformer } from '../../../database/decimal.transformer';
 
 @Entity('abonos')
 export class AbonoEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint' })
+  @PrimaryGeneratedColumn({ name: 'ID', type: 'bigint' })
   id: number;
 
-  @Column({ name: 'cotizacion_id', type: 'bigint', nullable: true })
+  @Column({ name: 'COTIZACION_ID', type: 'bigint', nullable: true })
   cotizacionId: number | null;
 
   @Column({
-    name: 'monto',
+    name: 'MONTO',
     type: 'decimal',
     precision: 14,
     scale: 2,
@@ -19,30 +19,30 @@ export class AbonoEntity {
   })
   monto: number | null;
 
-  @Column({ name: 'metodo_pago', type: 'varchar', length: 20, nullable: true })
+  @Column({ name: 'METODO_PAGO', type: 'varchar', length: 20, nullable: true })
   metodoPago: string | null;
 
-  @Column({ name: 'fecha_pago', type: 'date', nullable: true })
+  @Column({ name: 'FECHA_PAGO', type: 'date', nullable: true })
   fechaPago: string | null;
 
-  @Column({ name: 'referencia', type: 'varchar', length: 100, nullable: true })
+  @Column({ name: 'REFERENCIA', type: 'varchar', length: 100, nullable: true })
   referencia: string | null;
 
-  @Column({ name: 'nota', type: 'varchar', length: 255, nullable: true })
+  @Column({ name: 'NOTA', type: 'varchar', length: 255, nullable: true })
   nota: string | null;
 
-  @Column({ name: 'created_by', type: 'bigint', nullable: true })
+  @Column({ name: 'CREATED_BY', type: 'bigint', nullable: true })
   createdBy: number | null;
 
-  @Column({ name: 'modified_by', type: 'bigint', nullable: true })
+  @Column({ name: 'MODIFIED_BY', type: 'bigint', nullable: true })
   modifiedBy: number | null;
 
-  @Column({ name: 'date_created', type: 'datetime', nullable: true })
+  @Column({ name: 'DATE_CREATED', type: 'datetime', nullable: true })
   dateCreated: Date | null;
 
-  @Column({ name: 'date_modified', type: 'datetime', nullable: true })
+  @Column({ name: 'DATE_MODIFIED', type: 'datetime', nullable: true })
   dateModified: Date | null;
 
-  @Column({ name: 'is_active', type: 'tinyint', default: 1 })
+  @Column({ name: 'IS_ACTIVE', type: 'tinyint', default: 1 })
   isActive: number;
 }

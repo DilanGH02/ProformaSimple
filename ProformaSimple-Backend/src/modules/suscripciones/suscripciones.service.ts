@@ -48,9 +48,9 @@ export class SuscripcionesService {
     const [usoRow] = await this.db.query<Array<{ total: string | number }>>(
       `SELECT COUNT(*) AS total
        FROM cotizaciones
-       WHERE usuario_id = ?
-         AND is_active = 1
-         AND date_created >= DATE_FORMAT(CURDATE(), '%Y-%m-01')`,
+       WHERE USUARIO_ID = ?
+         AND IS_ACTIVE = 1
+         AND DATE_CREATED >= DATE_FORMAT(CURDATE(), '%Y-%m-01')`,
       [usuarioId],
     );
     const documentosUsadosMes = Number(usoRow?.total ?? 0);

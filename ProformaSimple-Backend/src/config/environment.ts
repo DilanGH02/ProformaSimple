@@ -61,7 +61,7 @@ export function validateEnvironment(
     dbPort,
     dbUsername: String(values.DB_USERNAME ?? 'root'),
     dbPassword: String(values.DB_PASSWORD ?? ''),
-    dbDatabase: String(values.DB_DATABASE ?? 'proformasimple'),
+    dbDatabase: String(values.DB_DATABASE ?? 'salcot'),
     dbPoolSize: Number.isFinite(dbPoolSize) && dbPoolSize > 0 ? dbPoolSize : 5,
     dbSsl: String(values.DB_SSL ?? 'false').toLowerCase() === 'true',
     jwtSecret,

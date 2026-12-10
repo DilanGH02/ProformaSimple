@@ -44,27 +44,27 @@ export class CotizacionesService {
     const [porCobrarRow] = await this.db.query<
       Array<{ total: string | number; cantidad: string | number }>
     >(
-      `SELECT COALESCE(SUM(saldo_pendiente), 0) AS total, COUNT(*) AS cantidad
+      `SELECT COALESCE(SUM(SALDO_PENDIENTE), 0) AS total, COUNT(*) AS cantidad
        FROM cotizaciones
-       WHERE usuario_id = ? AND is_active = 1 AND estado = 'APROBADA'`,
+       WHERE USUARIO_ID = ? AND IS_ACTIVE = 1 AND ESTADO = 'APROBADA'`,
       [usuarioId],
     );
 
     const [pendienteRow] = await this.db.query<
       Array<{ total: string | number; cantidad: string | number }>
     >(
-      `SELECT COALESCE(SUM(total), 0) AS total, COUNT(*) AS cantidad
+      `SELECT COALESCE(SUM(TOTAL), 0) AS total, COUNT(*) AS cantidad
        FROM cotizaciones
-       WHERE usuario_id = ? AND is_active = 1 AND estado = 'PENDIENTE'`,
+       WHERE USUARIO_ID = ? AND IS_ACTIVE = 1 AND ESTADO = 'PENDIENTE'`,
       [usuarioId],
     );
 
     const [pagadoRow] = await this.db.query<
       Array<{ total: string | number; cantidad: string | number }>
     >(
-      `SELECT COALESCE(SUM(total_abonado), 0) AS total, COUNT(*) AS cantidad
+      `SELECT COALESCE(SUM(TOTAL_ABONADO), 0) AS total, COUNT(*) AS cantidad
        FROM cotizaciones
-       WHERE usuario_id = ? AND is_active = 1 AND estado = 'PAGADA'`,
+       WHERE USUARIO_ID = ? AND IS_ACTIVE = 1 AND ESTADO = 'PAGADA'`,
       [usuarioId],
     );
 
@@ -130,11 +130,11 @@ export class CotizacionesService {
 
     const ids = rows.map((r) => Number(r.id));
     const [abonoCounts, metadatosRows, plantillasMap] = await Promise.all([
-      this.db.query<Array<{ cotizacion_id: string | number; total: string | number }>>(
-        `SELECT cotizacion_id, COUNT(*) AS total
+      this.db.query<Array<{ cotizacionId: string | number; total: string | number }>>(
+        `SELECT COTIZACION_ID AS cotizacionId, COUNT(*) AS total
          FROM abonos
-         WHERE is_active = 1 AND cotizacion_id IN (${ids.map(() => '?').join(',')})
-         GROUP BY cotizacion_id`,
+         WHERE IS_ACTIVE = 1 AND COTIZACION_ID IN (${ids.map(() => '?').join(',')})
+         GROUP BY COTIZACION_ID`,
         ids,
       ),
       this.db
@@ -149,7 +149,7 @@ export class CotizacionesService {
     ]);
 
     const abonoMap = new Map(
-      abonoCounts.map((r) => [Number(r.cotizacion_id), Number(r.total)]),
+      abonoCounts.map((r) => [Number(r.cotizacionId), Number(r.total)]),
     );
     const metaMap = new Map(
       metadatosRows.map((m) => [Number(m.cotizacionId), m]),
@@ -254,38 +254,45 @@ export class CotizacionesService {
       const [negocioRow] = await manager.query<
         Array<{
           id: number;
-          plantilla_id: number | null;
-          siguiente_consecutivo: number | null;
-          impuesto_nombre: string | null;
-          impuesto_porcentaje: string | number | null;
-          aplica_impuesto_defecto: number | null;
-          validez_dias_defecto: number | null;
-          vendedor_defecto: string | null;
-          nota_legal_defecto: string | null;
-          plantilla_config: string | null;
+          plantillaId: number | null;
+          siguienteConsecutivo: number | null;
+          impuestoNombre: string | null;
+          impuestoPorcentaje: string | number | null;
+          aplicaImpuestoDefecto: number | null;
+          validezDiasDefecto: number | null;
+          vendedorDefecto: string | null;
+          notaLegalDefecto: string | null;
+          plantillaConfig: string | null;
         }>
       >(
-        `SELECT id, plantilla_id, siguiente_consecutivo, impuesto_nombre, impuesto_porcentaje,
-                aplica_impuesto_defecto, validez_dias_defecto,
-                vendedor_defecto, nota_legal_defecto, plantilla_config
+        `SELECT ID AS id,
+                PLANTILLA_ID AS plantillaId,
+                SIGUIENTE_CONSECUTIVO AS siguienteConsecutivo,
+                IMPUESTO_NOMBRE AS impuestoNombre,
+                IMPUESTO_PORCENTAJE AS impuestoPorcentaje,
+                APLICA_IMPUESTO_DEFECTO AS aplicaImpuestoDefecto,
+                VALIDEZ_DIAS_DEFECTO AS validezDiasDefecto,
+                VENDEDOR_DEFECTO AS vendedorDefecto,
+                NOTA_LEGAL_DEFECTO AS notaLegalDefecto,
+                PLANTILLA_CONFIG AS plantillaConfig
          FROM negocios
-         WHERE usuario_id = ? AND is_active = 1
+         WHERE USUARIO_ID = ? AND IS_ACTIVE = 1
          LIMIT 1
          FOR UPDATE`,
         [usuarioId],
       );
 
       let consecutivo = 1;
-      let negocioPlantillaId: number | null = negocioRow?.plantilla_id
-        ? Number(negocioRow.plantilla_id)
+      let negocioPlantillaId: number | null = negocioRow?.plantillaId
+        ? Number(negocioRow.plantillaId)
         : null;
 
       if (negocioRow) {
-        consecutivo = Number(negocioRow.siguiente_consecutivo ?? 1);
+        consecutivo = Number(negocioRow.siguienteConsecutivo ?? 1);
         await manager.query(
           `UPDATE negocios
-           SET siguiente_consecutivo = ?, modified_by = ?
-           WHERE id = ?`,
+           SET SIGUIENTE_CONSECUTIVO = ?, MODIFIED_BY = ?
+           WHERE ID = ?`,
           [consecutivo + 1, usuarioId, Number(negocioRow.id)],
         );
       } else {
@@ -403,11 +410,11 @@ export class CotizacionesService {
       }
 
       // Defaults del negocio y campos comerciales (se guardan en `cotizacion_metadatos`)
-      const plantillaConfig = parseJsonRecord(negocioRow?.plantilla_config);
+      const plantillaConfig = parseJsonRecord(negocioRow?.plantillaConfig);
       const vendedor =
         dto.vendedor !== undefined
           ? dto.vendedor.trim() || null
-          : negocioRow?.vendedor_defecto?.trim() || null;
+          : negocioRow?.vendedorDefecto?.trim() || null;
       const ordenCompra =
         dto.ordenCompra !== undefined
           ? dto.ordenCompra.trim() || null
@@ -432,22 +439,22 @@ export class CotizacionesService {
       const notaLegal =
         dto.notaLegal !== undefined
           ? dto.notaLegal.trim() || null
-          : negocioRow?.nota_legal_defecto?.trim() || null;
+          : negocioRow?.notaLegalDefecto?.trim() || null;
 
       // Regla 4 & 11: Snapshot de impuesto
       const aplicaImpuesto =
         dto.aplicaImpuesto !== undefined
           ? dto.aplicaImpuesto
-          : Boolean(negocioRow?.aplica_impuesto_defecto);
+          : Boolean(negocioRow?.aplicaImpuestoDefecto);
 
       const impuestoNombre = aplicaImpuesto
-        ? dto.impuestoNombre?.trim() || negocioRow?.impuesto_nombre || 'IVA'
+        ? dto.impuestoNombre?.trim() || negocioRow?.impuestoNombre || 'IVA'
         : null;
       const impuestoPorcentaje = aplicaImpuesto
         ? roundMoney(
             dto.impuestoPorcentaje !== undefined
               ? dto.impuestoPorcentaje
-              : Number(negocioRow?.impuesto_porcentaje ?? 13),
+              : Number(negocioRow?.impuestoPorcentaje ?? 13),
           )
         : null;
       const montoImpuesto = aplicaImpuesto
@@ -483,7 +490,7 @@ export class CotizacionesService {
 
       const fechaEmision = dto.fechaEmision || todayIsoDate();
       const validezDias =
-        dto.validezDias ?? Number(negocioRow?.validez_dias_defecto ?? 15);
+        dto.validezDias ?? Number(negocioRow?.validezDiasDefecto ?? 15);
 
       const mergedExtra: Record<string, unknown> = {
         ...(typeof plantillaConfig.tiempoEntregaDefecto === 'string' &&
@@ -881,9 +888,9 @@ export class CotizacionesService {
     usuarioId: number,
   ) {
     const [sumRow] = await manager.query<Array<{ total: string | number }>>(
-      `SELECT COALESCE(SUM(monto), 0) AS total
+      `SELECT COALESCE(SUM(MONTO), 0) AS total
        FROM abonos
-       WHERE cotizacion_id = ? AND is_active = 1`,
+       WHERE COTIZACION_ID = ? AND IS_ACTIVE = 1`,
       [Number(cotizacion.id)],
     );
 

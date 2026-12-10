@@ -70,60 +70,60 @@ const BASE_TEMPLATES = [
 async function ensureNewTables(connection) {
   await connection.query(`
     CREATE TABLE IF NOT EXISTS plantillas (
-      id              BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT 'Identificador único de la plantilla PDF',
-      usuario_id      BIGINT NULL COMMENT 'NULL = plantilla global; con usuarios.id = plantilla privada a medida',
-      codigo          VARCHAR(40) NULL COMMENT 'Clave técnica del renderizador en el frontend',
-      nombre          VARCHAR(100) NULL COMMENT 'Nombre comercial mostrado en el carrusel',
-      subtitulo       VARCHAR(150) NULL COMMENT 'Subtítulo breve mostrado en la tarjeta del carrusel',
-      descripcion     TEXT NULL COMMENT 'Explicación de los bloques incluidos en la plantilla',
-      tier            VARCHAR(10) NULL COMMENT 'Nivel de plan requerido: GRATIS | PRO',
-      color_defecto   VARCHAR(20) NULL COMMENT 'Color hexadecimal nativo de la plantilla',
-      etiquetas       TEXT NULL COMMENT 'Arreglo JSON de etiquetas visuales para el carrusel',
-      config_defecto  TEXT NULL COMMENT 'JSON con preferencias por defecto de la plantilla',
-      orden           INT NULL COMMENT 'Posición de ordenamiento visual en el carrusel',
-      created_by      BIGINT NULL COMMENT 'ID del usuario que creó la plantilla',
-      modified_by     BIGINT NULL COMMENT 'ID del usuario que modificó la plantilla',
-      date_created    DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT 'Fecha y hora de creación',
-      date_modified   DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Fecha y hora de última modificación',
-      is_active       TINYINT(1) DEFAULT 1 COMMENT 'Borrado lógico: 1=Disponible, 0=Desactivada',
-      KEY idx_plantillas_codigo (codigo),
-      KEY idx_plantillas_usuario_orden (usuario_id, orden)
+      ID              BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT 'Identificador único de la plantilla PDF',
+      USUARIO_ID      BIGINT NULL COMMENT 'NULL = plantilla global; con usuarios.ID = plantilla privada a medida',
+      CODIGO          VARCHAR(40) NULL COMMENT 'Clave técnica del renderizador en el frontend',
+      NOMBRE          VARCHAR(100) NULL COMMENT 'Nombre comercial mostrado en el carrusel',
+      SUBTITULO       VARCHAR(150) NULL COMMENT 'Subtítulo breve mostrado en la tarjeta del carrusel',
+      DESCRIPCION     TEXT NULL COMMENT 'Explicación de los bloques incluidos en la plantilla',
+      TIER            VARCHAR(10) NULL COMMENT 'Nivel de plan requerido: GRATIS | PRO',
+      COLOR_DEFECTO   VARCHAR(20) NULL COMMENT 'Color hexadecimal nativo de la plantilla',
+      ETIQUETAS       TEXT NULL COMMENT 'Arreglo JSON de etiquetas visuales para el carrusel',
+      CONFIG_DEFECTO  TEXT NULL COMMENT 'JSON con preferencias por defecto de la plantilla',
+      ORDEN           INT NULL COMMENT 'Posición de ordenamiento visual en el carrusel',
+      CREATED_BY      BIGINT NULL COMMENT 'ID del usuario que creó la plantilla',
+      MODIFIED_BY     BIGINT NULL COMMENT 'ID del usuario que modificó la plantilla',
+      DATE_CREATED    DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT 'Fecha y hora de creación',
+      DATE_MODIFIED   DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Fecha y hora de última modificación',
+      IS_ACTIVE       TINYINT(1) DEFAULT 1 COMMENT 'Borrado lógico: 1=Disponible, 0=Desactivada',
+      KEY idx_plantillas_codigo (CODIGO),
+      KEY idx_plantillas_usuario_orden (USUARIO_ID, ORDEN)
     ) ENGINE=InnoDB COMMENT='Catálogo escalable de plantillas PDF globales y personalizadas'
   `);
 
   await connection.query(`
     CREATE TABLE IF NOT EXISTS cotizacion_metadatos (
-      id                 BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT 'Identificador único del registro de metadatos',
-      cotizacion_id      BIGINT NULL COMMENT 'ID de la cotización asociada (cotizaciones.id, relación 1 a 1)',
-      plantilla_codigo   VARCHAR(40) NULL COMMENT 'Snapshot del código técnico de plantilla al emitir',
-      cliente_codigo     VARCHAR(50) NULL COMMENT 'Snapshot del Id. de cliente o cédula al emitir',
-      cliente_compania   VARCHAR(150) NULL COMMENT 'Snapshot de la compañía del cliente al emitir',
-      cliente_direccion  VARCHAR(255) NULL COMMENT 'Snapshot de la dirección del cliente al emitir',
-      cliente_ciudad     VARCHAR(100) NULL COMMENT 'Snapshot de la ciudad del cliente al emitir',
-      cliente_correo     VARCHAR(254) NULL COMMENT 'Snapshot del correo del cliente al emitir',
-      vendedor           VARCHAR(100) NULL COMMENT 'Vendedor o Preparado por de esta cotización',
-      orden_compra       VARCHAR(80) NULL COMMENT 'Número de orden de compra o referencia del cliente',
-      medio_envio        VARCHAR(100) NULL COMMENT 'Medio de envío o modalidad de entrega',
-      terminos           VARCHAR(150) NULL COMMENT 'Términos o condiciones comerciales',
-      nota_legal         TEXT NULL COMMENT 'Snapshot de la nota legal destacada al pie del PDF',
-      datos_extra        TEXT NULL COMMENT 'JSON extensible para campos de futuras plantillas/industrias',
-      created_by         BIGINT NULL COMMENT 'ID del usuario que creó el registro',
-      modified_by        BIGINT NULL COMMENT 'ID del usuario que modificó el registro',
-      date_created       DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT 'Fecha y hora de creación',
-      date_modified      DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Fecha y hora de última modificación',
-      is_active          TINYINT(1) DEFAULT 1 COMMENT 'Borrado lógico: 1=Activo, 0=Inactivo',
-      KEY idx_cot_meta_cotizacion (cotizacion_id)
+      ID                 BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT 'Identificador único del registro de metadatos',
+      COTIZACION_ID      BIGINT NULL COMMENT 'ID de la cotización asociada (cotizaciones.ID, relación 1 a 1)',
+      PLANTILLA_CODIGO   VARCHAR(40) NULL COMMENT 'Snapshot del código técnico de plantilla al emitir',
+      CLIENTE_CODIGO     VARCHAR(50) NULL COMMENT 'Snapshot del Id. de cliente o cédula al emitir',
+      CLIENTE_COMPANIA   VARCHAR(150) NULL COMMENT 'Snapshot de la compañía del cliente al emitir',
+      CLIENTE_DIRECCION  VARCHAR(255) NULL COMMENT 'Snapshot de la dirección del cliente al emitir',
+      CLIENTE_CIUDAD     VARCHAR(100) NULL COMMENT 'Snapshot de la ciudad del cliente al emitir',
+      CLIENTE_CORREO     VARCHAR(254) NULL COMMENT 'Snapshot del correo del cliente al emitir',
+      VENDEDOR           VARCHAR(100) NULL COMMENT 'Vendedor o Preparado por de esta cotización',
+      ORDEN_COMPRA       VARCHAR(80) NULL COMMENT 'Número de orden de compra o referencia del cliente',
+      MEDIO_ENVIO        VARCHAR(100) NULL COMMENT 'Medio de envío o modalidad de entrega',
+      TERMINOS           VARCHAR(150) NULL COMMENT 'Términos o condiciones comerciales',
+      NOTA_LEGAL         TEXT NULL COMMENT 'Snapshot de la nota legal destacada al pie del PDF',
+      DATOS_EXTRA        TEXT NULL COMMENT 'JSON extensible para campos de futuras plantillas/industrias',
+      CREATED_BY         BIGINT NULL COMMENT 'ID del usuario que creó el registro',
+      MODIFIED_BY        BIGINT NULL COMMENT 'ID del usuario que modificó el registro',
+      DATE_CREATED       DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT 'Fecha y hora de creación',
+      DATE_MODIFIED      DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Fecha y hora de última modificación',
+      IS_ACTIVE          TINYINT(1) DEFAULT 1 COMMENT 'Borrado lógico: 1=Activo, 0=Inactivo',
+      KEY idx_cot_meta_cotizacion (COTIZACION_ID)
     ) ENGINE=InnoDB COMMENT='Metadatos comerciales, datos de plantilla y snapshot extendido del cliente por cotización'
   `);
 
   for (const tpl of BASE_TEMPLATES) {
     const [exists] = await connection.query(
-      'SELECT id FROM plantillas WHERE codigo = ? AND usuario_id IS NULL AND is_active = 1 LIMIT 1',
+      'SELECT ID FROM plantillas WHERE CODIGO = ? AND USUARIO_ID IS NULL AND IS_ACTIVE = 1 LIMIT 1',
       [tpl.codigo],
     );
     if (exists.length === 0) {
       await connection.query(
-        `INSERT INTO plantillas (usuario_id, codigo, nombre, subtitulo, descripcion, tier, color_defecto, etiquetas, config_defecto, orden, is_active)
+        `INSERT INTO plantillas (USUARIO_ID, CODIGO, NOMBRE, SUBTITULO, DESCRIPCION, TIER, COLOR_DEFECTO, ETIQUETAS, CONFIG_DEFECTO, ORDEN, IS_ACTIVE)
          VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
         [
           tpl.codigo,
@@ -145,30 +145,30 @@ async function migrateSchemaColumns(connection) {
   await ensureNewTables(connection);
 
   const columns = [
-    ['negocios', 'plantilla_id', "BIGINT NULL COMMENT 'ID de la plantilla PDF fija del negocio (plantillas.id)'"],
-    ['negocios', 'razon_social', "VARCHAR(150) NULL COMMENT 'Razón social o nombre legal de la empresa o persona física'"],
-    ['negocios', 'cedula_juridica', "VARCHAR(40) NULL COMMENT 'Identificación fiscal del emisor (cédula jurídica, física, RFC, NIT, RUC)'"],
-    ['negocios', 'correo', "VARCHAR(254) NULL COMMENT 'Correo electrónico comercial mostrado en los documentos'"],
-    ['negocios', 'direccion', "VARCHAR(255) NULL COMMENT 'Dirección física o comercial mostrada en los documentos'"],
-    ['negocios', 'vendedor_defecto', "VARCHAR(100) NULL COMMENT 'Vendedor o responsable por defecto que prepara las cotizaciones'"],
-    ['negocios', 'nota_legal_defecto', "TEXT NULL COMMENT 'Nota legal destacada al pie del PDF por defecto'"],
-    ['negocios', 'color_primario', "VARCHAR(20) NULL COMMENT 'Color hexadecimal de acento opcional para la plantilla'"],
-    ['negocios', 'plantilla_config', "TEXT NULL COMMENT 'JSON extensible con preferencias y defaults específicos de plantilla'"],
-    ['clientes', 'codigo_cliente', "VARCHAR(50) NULL COMMENT 'Código interno, Id. de cliente o cédula del cliente'"],
-    ['clientes', 'compania', "VARCHAR(150) NULL COMMENT 'Empresa, institución o asociación del cliente'"],
-    ['clientes', 'direccion', "VARCHAR(255) NULL COMMENT 'Dirección física del cliente'"],
-    ['clientes', 'ciudad', "VARCHAR(100) NULL COMMENT 'Ciudad, cantón o provincia del cliente'"],
-    ['clientes', 'correo', "VARCHAR(254) NULL COMMENT 'Correo electrónico del cliente'"],
-    ['cotizaciones', 'plantilla_id', "BIGINT NULL COMMENT 'Snapshot histórico de la plantilla (plantillas.id) usada al emitir'"],
-    ['cotizaciones', 'descripcion_general', "TEXT NULL COMMENT 'Descripción general, comentarios o instrucciones especiales'"],
-    ['cotizaciones', 'otros_monto', "DECIMAL(14,2) NULL COMMENT 'Cargos adicionales opcionales (flete, envío, recargos)'"],
-    ['cotizacion_items', 'cantidad', 'DECIMAL(12,3) NULL'],
-    ['cotizacion_items', 'precio_unitario', 'DECIMAL(14,2) NULL'],
+    ['negocios', 'PLANTILLA_ID', "BIGINT NULL COMMENT 'ID de la plantilla PDF fija del negocio (plantillas.ID)'"],
+    ['negocios', 'RAZON_SOCIAL', "VARCHAR(150) NULL COMMENT 'Razón social o nombre legal de la empresa o persona física'"],
+    ['negocios', 'CEDULA_JURIDICA', "VARCHAR(40) NULL COMMENT 'Identificación fiscal del emisor (cédula jurídica, física, RFC, NIT, RUC)'"],
+    ['negocios', 'CORREO', "VARCHAR(254) NULL COMMENT 'Correo electrónico comercial mostrado en los documentos'"],
+    ['negocios', 'DIRECCION', "VARCHAR(255) NULL COMMENT 'Dirección física o comercial mostrada en los documentos'"],
+    ['negocios', 'VENDEDOR_DEFECTO', "VARCHAR(100) NULL COMMENT 'Vendedor o responsable por defecto que prepara las cotizaciones'"],
+    ['negocios', 'NOTA_LEGAL_DEFECTO', "TEXT NULL COMMENT 'Nota legal destacada al pie del PDF por defecto'"],
+    ['negocios', 'COLOR_PRIMARIO', "VARCHAR(20) NULL COMMENT 'Color hexadecimal de acento opcional para la plantilla'"],
+    ['negocios', 'PLANTILLA_CONFIG', "TEXT NULL COMMENT 'JSON extensible con preferencias y defaults específicos de plantilla'"],
+    ['clientes', 'CODIGO_CLIENTE', "VARCHAR(50) NULL COMMENT 'Código interno, Id. de cliente o cédula del cliente'"],
+    ['clientes', 'COMPANIA', "VARCHAR(150) NULL COMMENT 'Empresa, institución o asociación del cliente'"],
+    ['clientes', 'DIRECCION', "VARCHAR(255) NULL COMMENT 'Dirección física del cliente'"],
+    ['clientes', 'CIUDAD', "VARCHAR(100) NULL COMMENT 'Ciudad, cantón o provincia del cliente'"],
+    ['clientes', 'CORREO', "VARCHAR(254) NULL COMMENT 'Correo electrónico del cliente'"],
+    ['cotizaciones', 'PLANTILLA_ID', "BIGINT NULL COMMENT 'Snapshot histórico de la plantilla (plantillas.ID) usada al emitir'"],
+    ['cotizaciones', 'DESCRIPCION_GENERAL', "TEXT NULL COMMENT 'Descripción general, comentarios o instrucciones especiales'"],
+    ['cotizaciones', 'OTROS_MONTO', "DECIMAL(14,2) NULL COMMENT 'Cargos adicionales opcionales (flete, envío, recargos)'"],
+    ['cotizacion_items', 'CANTIDAD', 'DECIMAL(12,3) NULL'],
+    ['cotizacion_items', 'PRECIO_UNITARIO', 'DECIMAL(14,2) NULL'],
   ];
 
   for (const [table, column, definition] of columns) {
     const [existing] = await connection.query(
-      'SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+      'SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND UPPER(COLUMN_NAME) = ?',
       [table, column],
     );
     if (existing.length === 0) {
@@ -176,20 +176,20 @@ async function migrateSchemaColumns(connection) {
     }
   }
 
-  // Backfill plantilla_id en negocios existentes si aún está NULL
+  // Backfill PLANTILLA_ID en negocios existentes si aún está NULL
   await connection.query(`
     UPDATE negocios n
-    LEFT JOIN plantillas p ON p.codigo = 'moderna_profab' AND p.usuario_id IS NULL AND p.is_active = 1
-    SET n.plantilla_id = p.id
-    WHERE n.plantilla_id IS NULL
+    LEFT JOIN plantillas p ON p.CODIGO = 'moderna_profab' AND p.USUARIO_ID IS NULL AND p.IS_ACTIVE = 1
+    SET n.PLANTILLA_ID = p.ID
+    WHERE n.PLANTILLA_ID IS NULL
   `);
 
-  // Backfill plantilla_id en cotizaciones existentes si aún está NULL
+  // Backfill PLANTILLA_ID en cotizaciones existentes si aún está NULL
   await connection.query(`
     UPDATE cotizaciones c
-    LEFT JOIN plantillas p ON p.codigo = 'moderna_profab' AND p.usuario_id IS NULL AND p.is_active = 1
-    SET c.plantilla_id = p.id
-    WHERE c.plantilla_id IS NULL
+    LEFT JOIN plantillas p ON p.CODIGO = 'moderna_profab' AND p.USUARIO_ID IS NULL AND p.IS_ACTIVE = 1
+    SET c.PLANTILLA_ID = p.ID
+    WHERE c.PLANTILLA_ID IS NULL
   `);
 }
 
@@ -225,7 +225,7 @@ async function run() {
   try {
     console.log(`Conectado a MySQL en ${host}:${port} como ${user}...`);
     if (process.argv.includes('--migrate-only')) {
-      await connection.query('USE ??', [process.env.DB_DATABASE || 'proformasimple']);
+      await connection.query('USE ??', [process.env.DB_DATABASE || 'salcot']);
       await migrateSchemaColumns(connection);
       console.log('Esquema de Salcot actualizado (incluye plantillas y cotizacion_metadatos).');
       return;
@@ -239,7 +239,7 @@ async function run() {
       console.log('✓ 02_SEED_PRUEBAS.sql ejecutado correctamente.');
     }
 
-    console.log('\nBase de datos proformasimple lista (10 tablas modulares).');
+    console.log('\nBase de datos salcot lista (10 tablas modulares).');
     console.log('Usuarios de prueba (contraseña: Demo1234!):');
     console.log('  - demo@profab.app        (Plan GRATIS - Taller Frío Express - Moderna Profab)');
     console.log('  - pro@profab.app         (Plan PRO    - Electricidad y Mantenimiento Solís)');

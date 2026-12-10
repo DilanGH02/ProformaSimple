@@ -3,41 +3,41 @@ import { decimalTransformer } from '../../../database/decimal.transformer';
 
 @Entity('cotizaciones')
 export class CotizacionEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint' })
+  @PrimaryGeneratedColumn({ name: 'ID', type: 'bigint' })
   id: number;
 
-  @Column({ name: 'usuario_id', type: 'bigint', nullable: true })
+  @Column({ name: 'USUARIO_ID', type: 'bigint', nullable: true })
   usuarioId: number | null;
 
-  @Column({ name: 'cliente_id', type: 'bigint', nullable: true })
+  @Column({ name: 'CLIENTE_ID', type: 'bigint', nullable: true })
   clienteId: number | null;
 
-  @Column({ name: 'plantilla_id', type: 'bigint', nullable: true })
+  @Column({ name: 'PLANTILLA_ID', type: 'bigint', nullable: true })
   plantillaId: number | null;
 
-  @Column({ name: 'consecutivo', type: 'int', nullable: true })
+  @Column({ name: 'CONSECUTIVO', type: 'int', nullable: true })
   consecutivo: number | null;
 
-  @Column({ name: 'cliente_nombre', type: 'varchar', length: 150, nullable: true })
+  @Column({ name: 'CLIENTE_NOMBRE', type: 'varchar', length: 150, nullable: true })
   clienteNombre: string | null;
 
-  @Column({ name: 'cliente_telefono', type: 'varchar', length: 25, nullable: true })
+  @Column({ name: 'CLIENTE_TELEFONO', type: 'varchar', length: 25, nullable: true })
   clienteTelefono: string | null;
 
-  @Column({ name: 'fecha_emision', type: 'date', nullable: true })
+  @Column({ name: 'FECHA_EMISION', type: 'date', nullable: true })
   fechaEmision: string | null;
 
-  @Column({ name: 'validez_dias', type: 'int', nullable: true })
+  @Column({ name: 'VALIDEZ_DIAS', type: 'int', nullable: true })
   validezDias: number | null;
 
-  @Column({ name: 'descripcion_general', type: 'text', nullable: true })
+  @Column({ name: 'DESCRIPCION_GENERAL', type: 'text', nullable: true })
   descripcionGeneral: string | null;
 
-  @Column({ name: 'notas_garantia', type: 'text', nullable: true })
+  @Column({ name: 'NOTAS_GARANTIA', type: 'text', nullable: true })
   notasGarantia: string | null;
 
   @Column({
-    name: 'subtotal',
+    name: 'SUBTOTAL',
     type: 'decimal',
     precision: 14,
     scale: 2,
@@ -46,14 +46,14 @@ export class CotizacionEntity {
   })
   subtotal: number | null;
 
-  @Column({ name: 'aplica_impuesto', type: 'tinyint', nullable: true })
+  @Column({ name: 'APLICA_IMPUESTO', type: 'tinyint', nullable: true })
   aplicaImpuesto: number | null;
 
-  @Column({ name: 'impuesto_nombre', type: 'varchar', length: 30, nullable: true })
+  @Column({ name: 'IMPUESTO_NOMBRE', type: 'varchar', length: 30, nullable: true })
   impuestoNombre: string | null;
 
   @Column({
-    name: 'impuesto_porcentaje',
+    name: 'IMPUESTO_PORCENTAJE',
     type: 'decimal',
     precision: 5,
     scale: 2,
@@ -63,7 +63,7 @@ export class CotizacionEntity {
   impuestoPorcentaje: number | null;
 
   @Column({
-    name: 'monto_impuesto',
+    name: 'MONTO_IMPUESTO',
     type: 'decimal',
     precision: 14,
     scale: 2,
@@ -73,7 +73,7 @@ export class CotizacionEntity {
   montoImpuesto: number | null;
 
   @Column({
-    name: 'otros_monto',
+    name: 'OTROS_MONTO',
     type: 'decimal',
     precision: 14,
     scale: 2,
@@ -83,7 +83,7 @@ export class CotizacionEntity {
   otrosMonto: number | null;
 
   @Column({
-    name: 'total',
+    name: 'TOTAL',
     type: 'decimal',
     precision: 14,
     scale: 2,
@@ -93,7 +93,7 @@ export class CotizacionEntity {
   total: number | null;
 
   @Column({
-    name: 'total_abonado',
+    name: 'TOTAL_ABONADO',
     type: 'decimal',
     precision: 14,
     scale: 2,
@@ -103,7 +103,7 @@ export class CotizacionEntity {
   totalAbonado: number | null;
 
   @Column({
-    name: 'saldo_pendiente',
+    name: 'SALDO_PENDIENTE',
     type: 'decimal',
     precision: 14,
     scale: 2,
@@ -112,21 +112,21 @@ export class CotizacionEntity {
   })
   saldoPendiente: number | null;
 
-  @Column({ name: 'estado', type: 'varchar', length: 20, nullable: true })
+  @Column({ name: 'ESTADO', type: 'varchar', length: 20, nullable: true })
   estado: string | null;
 
-  @Column({ name: 'created_by', type: 'bigint', nullable: true })
+  @Column({ name: 'CREATED_BY', type: 'bigint', nullable: true })
   createdBy: number | null;
 
-  @Column({ name: 'modified_by', type: 'bigint', nullable: true })
+  @Column({ name: 'MODIFIED_BY', type: 'bigint', nullable: true })
   modifiedBy: number | null;
 
-  @Column({ name: 'date_created', type: 'datetime', nullable: true })
+  @Column({ name: 'DATE_CREATED', type: 'datetime', nullable: true })
   dateCreated: Date | null;
 
-  @Column({ name: 'date_modified', type: 'datetime', nullable: true })
+  @Column({ name: 'DATE_MODIFIED', type: 'datetime', nullable: true })
   dateModified: Date | null;
 
-  @Column({ name: 'is_active', type: 'tinyint', default: 1 })
+  @Column({ name: 'IS_ACTIVE', type: 'tinyint', default: 1 })
   isActive: number;
 }

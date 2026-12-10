@@ -1,5 +1,5 @@
 -- =============================================================================
--- PROFAB (ProformaSimple) - Datos de prueba (SEED)
+-- SALCOT - Datos de prueba (SEED)
 -- =============================================================================
 -- Usuarios de prueba (contraseña para todos: Demo1234!)
 --   1) demo@profab.app        -> Taller Frío Express (Plan GRATIS, CRC ₡, Moderna Profab)
@@ -7,7 +7,7 @@
 --   3) extintores@profab.app  -> Extintores Siquirres / DIPAU E.I.R.L (Plan PRO, CRC ₡, Clásica Corporativa)
 -- =============================================================================
 
-USE proformasimple;
+USE salcot;
 
 TRUNCATE TABLE abonos;
 TRUNCATE TABLE cotizacion_items;
@@ -25,8 +25,8 @@ TRUNCATE TABLE usuarios;
 --    Hash bcrypt generado para la contraseña de prueba: Demo1234!
 -- -----------------------------------------------------------------------------
 INSERT INTO usuarios (
-  id, correo, contrasena_hash, google_id, onboarding_completo, ultimo_acceso,
-  created_by, modified_by, is_active
+  ID, CORREO, CONTRASENA_HASH, GOOGLE_ID, ONBOARDING_COMPLETO, ULTIMO_ACCESO,
+  CREATED_BY, MODIFIED_BY, IS_ACTIVE
 ) VALUES
   (
     1,
@@ -60,14 +60,14 @@ INSERT INTO usuarios (
 -- 2. PLANTILLAS (catálogo maestro inicial)
 -- -----------------------------------------------------------------------------
 INSERT INTO plantillas (
-  id, usuario_id, codigo, nombre, subtitulo, descripcion, tier, color_defecto,
-  etiquetas, config_defecto, orden, created_by, modified_by, is_active
+  ID, USUARIO_ID, CODIGO, NOMBRE, SUBTITULO, DESCRIPCION, TIER, COLOR_DEFECTO,
+  ETIQUETAS, CONFIG_DEFECTO, ORDEN, CREATED_BY, MODIFIED_BY, IS_ACTIVE
 ) VALUES
   (
     1,
     NULL,
     'moderna_profab',
-    'Moderna Profab',
+    'Moderna Salcot',
     'Limpia y rápida para servicios técnicos',
     'Encabezado moderno con íconos de contacto, bloque de trabajo y formas de pago visuales (SINPE / IBAN). Ideal para técnicos independientes.',
     'GRATIS',
@@ -110,12 +110,12 @@ INSERT INTO plantillas (
 -- 3. NEGOCIOS (perfil comercial 1 a 1 con cada técnico o empresa)
 -- -----------------------------------------------------------------------------
 INSERT INTO negocios (
-  id, usuario_id, plantilla_id, nombre, razon_social, cedula_juridica,
-  telefono_whatsapp, correo, direccion, pais, moneda, simbolo_moneda,
-  termino_documento, impuesto_nombre, impuesto_porcentaje, aplica_impuesto_defecto,
-  datos_pago, logo_url, garantia_defecto, vendedor_defecto, nota_legal_defecto,
-  color_primario, plantilla_config, validez_dias_defecto, siguiente_consecutivo,
-  created_by, modified_by, is_active
+  ID, USUARIO_ID, PLANTILLA_ID, NOMBRE, RAZON_SOCIAL, CEDULA_JURIDICA,
+  TELEFONO_WHATSAPP, CORREO, DIRECCION, PAIS, MONEDA, SIMBOLO_MONEDA,
+  TERMINO_DOCUMENTO, IMPUESTO_NOMBRE, IMPUESTO_PORCENTAJE, APLICA_IMPUESTO_DEFECTO,
+  DATOS_PAGO, LOGO_URL, GARANTIA_DEFECTO, VENDEDOR_DEFECTO, NOTA_LEGAL_DEFECTO,
+  COLOR_PRIMARIO, PLANTILLA_CONFIG, VALIDEZ_DIAS_DEFECTO, SIGUIENTE_CONSECUTIVO,
+  CREATED_BY, MODIFIED_BY, IS_ACTIVE
 ) VALUES
   (
     1,
@@ -206,8 +206,8 @@ INSERT INTO negocios (
 -- 4. SUSCRIPCIONES (Plan GRATIS vs Plan PRO)
 -- -----------------------------------------------------------------------------
 INSERT INTO suscripciones (
-  id, usuario_id, plan, limite_documentos_mes, fecha_inicio, fecha_fin,
-  estado, referencia_pago, created_by, modified_by, is_active
+  ID, USUARIO_ID, PLAN, LIMITE_DOCUMENTOS_MES, FECHA_INICIO, FECHA_FIN,
+  ESTADO, REFERENCIA_PAGO, CREATED_BY, MODIFIED_BY, IS_ACTIVE
 ) VALUES
   (
     1,
@@ -247,8 +247,8 @@ INSERT INTO suscripciones (
 -- 5. CLIENTES REUTILIZABLES
 -- -----------------------------------------------------------------------------
 INSERT INTO clientes (
-  id, usuario_id, nombre, codigo_cliente, compania, direccion, ciudad, correo,
-  telefono_whatsapp, created_by, modified_by, is_active
+  ID, USUARIO_ID, NOMBRE, CODIGO_CLIENTE, COMPANIA, DIRECCION, CIUDAD, CORREO,
+  TELEFONO_WHATSAPP, CREATED_BY, MODIFIED_BY, IS_ACTIVE
 ) VALUES
   (1, 1, 'Soda La Esquina (Doña Marta)', NULL, 'Soda La Esquina', NULL, 'San José', NULL, '+50687112233', 1, 1, 1),
   (2, 1, 'Restaurante El Mirador', NULL, 'Restaurante El Mirador', NULL, 'Alajuela', NULL, '+50688223344', 1, 1, 1),
@@ -262,11 +262,11 @@ INSERT INTO clientes (
 -- 6. COTIZACIONES (tabla principal limpia)
 -- -----------------------------------------------------------------------------
 INSERT INTO cotizaciones (
-  id, usuario_id, cliente_id, plantilla_id, consecutivo, cliente_nombre, cliente_telefono,
-  fecha_emision, validez_dias, descripcion_general, notas_garantia,
-  subtotal, aplica_impuesto, impuesto_nombre, impuesto_porcentaje, monto_impuesto, otros_monto,
-  total, total_abonado, saldo_pendiente, estado,
-  created_by, modified_by, date_created, is_active
+  ID, USUARIO_ID, CLIENTE_ID, PLANTILLA_ID, CONSECUTIVO, CLIENTE_NOMBRE, CLIENTE_TELEFONO,
+  FECHA_EMISION, VALIDEZ_DIAS, DESCRIPCION_GENERAL, NOTAS_GARANTIA,
+  SUBTOTAL, APLICA_IMPUESTO, IMPUESTO_NOMBRE, IMPUESTO_PORCENTAJE, MONTO_IMPUESTO, OTROS_MONTO,
+  TOTAL, TOTAL_ABONADO, SALDO_PENDIENTE, ESTADO,
+  CREATED_BY, MODIFIED_BY, DATE_CREATED, IS_ACTIVE
 ) VALUES
   (
     1, 1, 1, 1, 1, 'Soda La Esquina (Doña Marta)', '+50687112233',
@@ -336,9 +336,9 @@ INSERT INTO cotizaciones (
 -- 7. COTIZACION_METADATOS (snapshot extendido de cliente y plantilla por cotización)
 -- -----------------------------------------------------------------------------
 INSERT INTO cotizacion_metadatos (
-  id, cotizacion_id, plantilla_codigo, cliente_codigo, cliente_compania,
-  cliente_direccion, cliente_ciudad, cliente_correo, vendedor, orden_compra,
-  medio_envio, terminos, nota_legal, datos_extra, created_by, modified_by, is_active
+  ID, COTIZACION_ID, PLANTILLA_CODIGO, CLIENTE_CODIGO, CLIENTE_COMPANIA,
+  CLIENTE_DIRECCION, CLIENTE_CIUDAD, CLIENTE_CORREO, VENDEDOR, ORDEN_COMPRA,
+  MEDIO_ENVIO, TERMINOS, NOTA_LEGAL, DATOS_EXTRA, CREATED_BY, MODIFIED_BY, IS_ACTIVE
 ) VALUES
   (1, 1, 'moderna_profab', NULL, 'Soda La Esquina', NULL, 'San José', NULL, 'Carlos Méndez', NULL, NULL, NULL, NULL, NULL, 1, 1, 1),
   (2, 2, 'moderna_profab', NULL, 'Restaurante El Mirador', NULL, 'Alajuela', NULL, 'Carlos Méndez', NULL, NULL, NULL, NULL, NULL, 1, 1, 1),
@@ -353,7 +353,7 @@ INSERT INTO cotizacion_metadatos (
 -- 8. COTIZACION_ITEMS (líneas de detalle de cada cotización)
 -- -----------------------------------------------------------------------------
 INSERT INTO cotizacion_items (
-  id, cotizacion_id, orden, descripcion, cantidad, precio_unitario, monto, created_by, modified_by, is_active
+  ID, COTIZACION_ID, ORDEN, DESCRIPCION, CANTIDAD, PRECIO_UNITARIO, MONTO, CREATED_BY, MODIFIED_BY, IS_ACTIVE
 ) VALUES
   (1, 1, 1, 'Cambio de compresor 1/3 HP para cámara refrigerada', 1, 75000.00, 75000.00, 1, 1, 1),
   (2, 1, 2, 'Limpieza de condensador, filtro deshidratador y carga R-134a', 1, 25000.00, 25000.00, 1, 1, 1),
@@ -378,8 +378,8 @@ INSERT INTO cotizacion_items (
 -- 9. ABONOS (adelantos iniciales y pagos parciales cronológicos)
 -- -----------------------------------------------------------------------------
 INSERT INTO abonos (
-  id, cotizacion_id, monto, metodo_pago, fecha_pago, referencia, nota,
-  created_by, modified_by, is_active
+  ID, COTIZACION_ID, MONTO, METODO_PAGO, FECHA_PAGO, REFERENCIA, NOTA,
+  CREATED_BY, MODIFIED_BY, IS_ACTIVE
 ) VALUES
   (
     1, 1, 60000.00, 'SINPE', DATE_SUB(CURDATE(), INTERVAL 6 DAY),
