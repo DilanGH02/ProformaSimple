@@ -1,8 +1,20 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, Loader2, Lock, Mail, Moon, Store, Sun } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Lock,
+  Mail,
+  Moon,
+  Store,
+  Sun,
+} from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
 import { useTheme } from '../hooks/useTheme.js'
+import { authApi } from '../services/profabApi.js'
 
 const MIN_PASSWORD_LENGTH = 8
 
@@ -11,20 +23,30 @@ export default function AuthPage() {
   const { isDark, toggleTheme } = useTheme()
   const navigate = useNavigate()
 
-  const [mode, setMode] = useState('login')
+  const [mode, setMode] = useState('login') // 'login' | 'register' | 'forgot'
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [confirmarContrasena, setConfirmarContrasena] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [nombreNegocio, setNombreNegocio] = useState('')
+  const [aceptaTerminos, setAceptaTerminos] = useState(false)
+
+  // Flujo de recuperación de contraseña
+  const [resetStep, setResetStep] = useState('request') // 'request' | 'verify'
+  const [codigoReset, setCodigoReset] = useState('')
+
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
 
   const switchMode = (nextMode) => {
     setMode(nextMode)
     setError('')
+    setNotice('')
     setConfirmarContrasena('')
+    setCodigoReset('')
+    setResetStep('request')
     setShowPassword(false)
     setShowConfirmPassword(false)
   }
@@ -37,6 +59,49 @@ export default function AuthPage() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setNotice('')
+
+    if (mode === 'forgot') {
+      setSubmitting(true)
+      try {
+        if (resetStep === 'request') {
+          const res = await authApi.forgotPassword(correo)
+          setNotice(res.message)
+          if (res.emailConfigured) {
+            setResetStep('verify')
+            setContrasena('')
+            setConfirmarContrasena('')
+          }
+        } else {
+          if (contrasena.length < MIN_PASSWORD_LENGTH) {
+            setError(`La nueva contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`)
+            setSubmitting(false)
+            return
+          }
+          if (contrasena !== confirmarContrasena) {
+            setError('Las contraseñas no coinciden.')
+            setSubmitting(false)
+            return
+          }
+          const res = await authApi.resetPassword({
+            correo,
+            codigo: codigoReset.trim(),
+            nuevaContrasena: contrasena,
+          })
+          setMode('login')
+          setResetStep('request')
+          setContrasena('')
+          setConfirmarContrasena('')
+          setCodigoReset('')
+          setNotice(res.message || 'Contraseña actualizada. Ya puedes iniciar sesión.')
+        }
+      } catch (err) {
+        setError(err.message || 'No se pudo procesar la recuperación.')
+      } finally {
+        setSubmitting(false)
+      }
+      return
+    }
 
     if (mode === 'register') {
       if (contrasena.length < MIN_PASSWORD_LENGTH) {
@@ -47,6 +112,10 @@ export default function AuthPage() {
         setError('Las contraseñas no coinciden. Verifica que ambas sean iguales.')
         return
       }
+      if (!aceptaTerminos) {
+        setError('Debes aceptar los Términos de uso y la Política de privacidad para continuar.')
+        return
+      }
     }
 
     setSubmitting(true)
@@ -54,7 +123,7 @@ export default function AuthPage() {
       const data =
         mode === 'login'
           ? await login(correo, contrasena)
-          : await register(correo, contrasena, nombreNegocio)
+          : await register(correo, contrasena, nombreNegocio, aceptaTerminos)
 
       if (data?.usuario?.onboardingCompleto) {
         navigate('/', { replace: true })
@@ -92,9 +161,9 @@ export default function AuthPage() {
       </header>
 
       {/* En móvil: pantalla nativa limpia sin caja externa; en PC: card vertical estilizado */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 sm:px-4 pt-2 pb-10">
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 sm:px-4 pt-2 pb-8">
         <div className="w-full max-w-[400px] sm:max-w-[420px]">
-          <div className="salcot-auth-card py-2 sm:px-8 sm:py-9 space-y-7 sm:space-y-6">
+          <div className="salcot-auth-card py-2 sm:px-8 sm:py-9 space-y-6">
             {/* Hero con logo 3D flotante y tipografía editorial */}
             <div className="text-center space-y-4">
               <div className="salcot-logo-3d-stage mx-auto">
@@ -108,12 +177,20 @@ export default function AuthPage() {
 
               <div className="space-y-1.5">
                 <h1 className="text-[1.7rem] sm:text-2xl leading-tight font-extrabold tracking-tight text-[var(--salcot-text)]">
-                  {mode === 'login' ? 'Bienvenido de vuelta' : 'Crea tu cuenta'}
+                  {mode === 'login'
+                    ? 'Bienvenido de vuelta'
+                    : mode === 'register'
+                      ? 'Crea tu cuenta'
+                      : 'Recuperar contraseña'}
                 </h1>
-                <p className="text-sm text-[var(--salcot-text-muted)] leading-relaxed max-w-[290px] mx-auto">
+                <p className="text-sm text-[var(--salcot-text-muted)] leading-relaxed max-w-[295px] mx-auto">
                   {mode === 'login'
                     ? 'Administra tus proformas y saldos desde un solo lugar.'
-                    : 'Empieza gratis y configura tu negocio en menos de 1 minuto.'}
+                    : mode === 'register'
+                      ? 'Empieza gratis y configura tu negocio en menos de 1 minuto.'
+                      : resetStep === 'request'
+                        ? 'Ingresa tu correo y te enviaremos un código de verificación.'
+                        : 'Ingresa el código de 6 dígitos que enviamos a tu correo.'}
                 </p>
               </div>
             </div>
@@ -124,8 +201,14 @@ export default function AuthPage() {
               </div>
             )}
 
+            {notice && (
+              <div className="rounded-2xl bg-emerald-500/12 border border-emerald-500/25 px-4 py-3 text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 font-medium">
+                {notice}
+              </div>
+            )}
+
             {/* Formulario con Grouped List estilo Revolut / Apple */}
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div className="salcot-auth-group">
                 {mode === 'register' && (
                   <div className="salcot-group-row">
@@ -165,46 +248,70 @@ export default function AuthPage() {
                   </label>
                 </div>
 
-                <div className="salcot-group-row">
-                  <div className="salcot-cell">
-                    <label className="salcot-cell-label" htmlFor="auth-password">
-                      <Lock className="w-3 h-3" />
-                      Contraseña
-                    </label>
-                    <div className="flex items-center gap-2">
+                {mode === 'forgot' && resetStep === 'verify' && (
+                  <div className="salcot-group-row">
+                    <label className="salcot-cell cursor-text" htmlFor="auth-reset-code">
+                      <span className="salcot-cell-label">
+                        <KeyRound className="w-3 h-3" />
+                        Código de 6 dígitos
+                      </span>
                       <input
-                        id="auth-password"
-                        type={showPassword ? 'text' : 'password'}
+                        id="auth-reset-code"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
                         required
-                        minLength={mode === 'register' ? MIN_PASSWORD_LENGTH : 1}
-                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                        value={contrasena}
-                        onChange={(e) => setContrasena(e.target.value)}
-                        placeholder={
-                          mode === 'register'
-                            ? `Mínimo ${MIN_PASSWORD_LENGTH} caracteres`
-                            : '••••••••'
-                        }
-                        className="salcot-cell-input flex-1"
+                        value={codigoReset}
+                        onChange={(e) => setCodigoReset(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="000000"
+                        className="salcot-cell-input tracking-[0.28em]"
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                        title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                        className="p-1.5 -mr-1 rounded-full text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] hover:bg-[var(--salcot-surface-2)] cursor-pointer transition shrink-0"
-                      >
-                        {showPassword ? (
-                          <EyeOff className="w-4 h-4" />
-                        ) : (
-                          <Eye className="w-4 h-4" />
-                        )}
-                      </button>
+                    </label>
+                  </div>
+                )}
+
+                {(mode !== 'forgot' || resetStep === 'verify') && (
+                  <div className="salcot-group-row">
+                    <div className="salcot-cell">
+                      <label className="salcot-cell-label" htmlFor="auth-password">
+                        <Lock className="w-3 h-3" />
+                        {mode === 'forgot' ? 'Nueva contraseña' : 'Contraseña'}
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="auth-password"
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          minLength={mode === 'login' ? 1 : MIN_PASSWORD_LENGTH}
+                          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                          value={contrasena}
+                          onChange={(e) => setContrasena(e.target.value)}
+                          placeholder={
+                            mode === 'login'
+                              ? '••••••••'
+                              : `Mínimo ${MIN_PASSWORD_LENGTH} caracteres`
+                          }
+                          className="salcot-cell-input flex-1"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                          title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                          className="p-1.5 -mr-1 rounded-full text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] hover:bg-[var(--salcot-surface-2)] cursor-pointer transition shrink-0"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="w-4 h-4" />
+                          ) : (
+                            <Eye className="w-4 h-4" />
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
 
-                {mode === 'register' && (
+                {(mode === 'register' || (mode === 'forgot' && resetStep === 'verify')) && (
                   <div className="salcot-group-row">
                     <div className="salcot-cell">
                       <label className="salcot-cell-label" htmlFor="auth-confirm-password">
@@ -246,36 +353,77 @@ export default function AuthPage() {
                 )}
               </div>
 
-              {/* Feedback de contraseña en modo registro */}
-              {mode === 'register' && (contrasena.length > 0 || confirmarContrasena.length > 0) && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 -mt-2 text-xs font-semibold">
-                  {contrasena.length > 0 && (
-                    <span
-                      className={
-                        contrasena.length >= MIN_PASSWORD_LENGTH
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-amber-600 dark:text-amber-400'
-                      }
-                    >
-                      {contrasena.length >= MIN_PASSWORD_LENGTH
-                        ? `✓ ${MIN_PASSWORD_LENGTH}+ caracteres`
-                        : `Faltan ${MIN_PASSWORD_LENGTH - contrasena.length} caracteres`}
-                    </span>
-                  )}
-                  {passwordsMismatch && (
-                    <span className="text-rose-600 dark:text-rose-400">
-                      Las contraseñas no coinciden
-                    </span>
-                  )}
-                  {passwordsMatch && (
-                    <span className="text-emerald-600 dark:text-emerald-400">
-                      ✓ Coinciden
-                    </span>
-                  )}
+              {/* Enlace discreto de recuperación en Login */}
+              {mode === 'login' && (
+                <div className="flex justify-end px-1 -mt-1">
+                  <button
+                    type="button"
+                    onClick={() => switchMode('forgot')}
+                    className="text-xs font-semibold text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] transition cursor-pointer"
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </button>
                 </div>
               )}
 
-              {/* Botón principal + enlace limpio para cambiar entre login y registro */}
+              {/* Feedback de contraseña en registro / reset */}
+              {(mode === 'register' || (mode === 'forgot' && resetStep === 'verify')) &&
+                (contrasena.length > 0 || confirmarContrasena.length > 0) && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 -mt-1 text-xs font-semibold">
+                    {contrasena.length > 0 && (
+                      <span
+                        className={
+                          contrasena.length >= MIN_PASSWORD_LENGTH
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-amber-600 dark:text-amber-400'
+                        }
+                      >
+                        {contrasena.length >= MIN_PASSWORD_LENGTH
+                          ? `✓ ${MIN_PASSWORD_LENGTH}+ caracteres`
+                          : `Faltan ${MIN_PASSWORD_LENGTH - contrasena.length} caracteres`}
+                      </span>
+                    )}
+                    {passwordsMismatch && (
+                      <span className="text-rose-600 dark:text-rose-400">
+                        Las contraseñas no coinciden
+                      </span>
+                    )}
+                    {passwordsMatch && (
+                      <span className="text-emerald-600 dark:text-emerald-400">✓ Coinciden</span>
+                    )}
+                  </div>
+                )}
+
+              {/* Check obligatorio de Términos y Política de privacidad en registro */}
+              {mode === 'register' && (
+                <label className="flex items-start gap-2.5 px-1 pt-0.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={aceptaTerminos}
+                    onChange={(e) => setAceptaTerminos(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-[var(--salcot-border-strong)] accent-[#7c3aed] shrink-0 cursor-pointer"
+                  />
+                  <span className="text-xs text-[var(--salcot-text-muted)] leading-relaxed">
+                    Acepto los{' '}
+                    <Link
+                      to="/terminos"
+                      className="font-bold text-[var(--salcot-text)] hover:text-[var(--salcot-accent-text)] underline underline-offset-2"
+                    >
+                      Términos de uso
+                    </Link>{' '}
+                    y la{' '}
+                    <Link
+                      to="/privacidad"
+                      className="font-bold text-[var(--salcot-text)] hover:text-[var(--salcot-accent-text)] underline underline-offset-2"
+                    >
+                      Política de privacidad
+                    </Link>{' '}
+                    de Salcot.
+                  </span>
+                </label>
+              )}
+
+              {/* Botón principal + enlace limpio para cambiar entre login / registro / recuperar */}
               <div className="space-y-4 pt-1">
                 <button
                   type="submit"
@@ -285,43 +433,74 @@ export default function AuthPage() {
                   {submitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <span>{mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}</span>
+                    <span>
+                      {mode === 'login'
+                        ? 'Iniciar sesión'
+                        : mode === 'register'
+                          ? 'Crear cuenta'
+                          : resetStep === 'request'
+                            ? 'Enviar código'
+                            : 'Restablecer contraseña'}
+                    </span>
                   )}
                 </button>
 
-                <p className="text-center text-sm text-[var(--salcot-text-muted)] pt-1">
-                  {mode === 'login' ? (
-                    <>
-                      ¿No tienes cuenta?{' '}
-                      <button
-                        type="button"
-                        onClick={() => switchMode('register')}
-                        className="font-bold text-[var(--salcot-accent-text)] hover:underline underline-offset-4 cursor-pointer transition"
-                      >
-                        Registrarme
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      ¿Ya tienes cuenta?{' '}
-                      <button
-                        type="button"
-                        onClick={() => switchMode('login')}
-                        className="font-bold text-[var(--salcot-accent-text)] hover:underline underline-offset-4 cursor-pointer transition"
-                      >
-                        Iniciar sesión
-                      </button>
-                    </>
-                  )}
-                </p>
+                {mode === 'forgot' ? (
+                  <div className="text-center pt-1">
+                    <button
+                      type="button"
+                      onClick={() => switchMode('login')}
+                      className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] cursor-pointer transition"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      Volver a iniciar sesión
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-center text-sm text-[var(--salcot-text-muted)] pt-1">
+                    {mode === 'login' ? (
+                      <>
+                        ¿No tienes cuenta?{' '}
+                        <button
+                          type="button"
+                          onClick={() => switchMode('register')}
+                          className="font-bold text-[var(--salcot-accent-text)] hover:underline underline-offset-4 cursor-pointer transition"
+                        >
+                          Registrarme
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        ¿Ya tienes cuenta?{' '}
+                        <button
+                          type="button"
+                          onClick={() => switchMode('login')}
+                          className="font-bold text-[var(--salcot-accent-text)] hover:underline underline-offset-4 cursor-pointer transition"
+                        >
+                          Iniciar sesión
+                        </button>
+                      </>
+                    )}
+                  </p>
+                )}
               </div>
             </form>
           </div>
         </div>
       </main>
 
-      <footer className="relative z-10 py-5 px-4 text-center text-xs text-[var(--salcot-text-muted)]">
-        Proformas PDF · Control de saldos · Web y Android
+      <footer className="relative z-10 py-5 px-4 text-center text-xs text-[var(--salcot-text-muted)] space-x-3">
+        <Link to="/privacidad" className="hover:text-[var(--salcot-text)] transition">
+          Privacidad
+        </Link>
+        <span>·</span>
+        <Link to="/terminos" className="hover:text-[var(--salcot-text)] transition">
+          Términos de uso
+        </Link>
+        <span>·</span>
+        <Link to="/eliminar-cuenta" className="hover:text-[var(--salcot-text)] transition">
+          Eliminar cuenta
+        </Link>
       </footer>
     </div>
   )

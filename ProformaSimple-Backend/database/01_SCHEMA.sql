@@ -42,6 +42,12 @@ CREATE TABLE IF NOT EXISTS usuarios (
                        COMMENT 'Indica si el técnico ya completó la configuración inicial del negocio (0=No, 1=Sí)',
   ULTIMO_ACCESO        DATETIME NULL
                        COMMENT 'Fecha y hora del último inicio de sesión exitoso',
+  TERMINOS_ACEPTADOS_AT DATETIME NULL
+                       COMMENT 'Fecha y hora en que el usuario aceptó los Términos de uso y la Política de privacidad',
+  TERMINOS_VERSION     VARCHAR(20) NULL
+                       COMMENT 'Versión de los Términos de uso y Política de privacidad aceptados (ej. 2026-01)',
+  FECHA_ELIMINACION    DATETIME NULL
+                       COMMENT 'Fecha y hora en que el usuario solicitó la eliminación definitiva de su cuenta',
   CREATED_BY           BIGINT NULL
                        COMMENT 'ID del usuario que creó el registro (auditoría)',
   MODIFIED_BY          BIGINT NULL

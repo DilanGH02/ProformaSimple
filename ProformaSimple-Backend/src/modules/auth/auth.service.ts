@@ -1,11 +1,15 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import { randomInt } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { AuthUser } from '../../common/auth-request';
 import { todayIsoDate } from '../../common/utils/money.util';
@@ -14,11 +18,20 @@ import {
   normalizePdfTemplate,
   parseJsonRecord,
 } from '../../common/utils/template.util';
+import { Environment } from '../../config/environment';
 import { NegocioEntity } from '../negocios/entity/negocio.entity';
 import { PlantillaEntity } from '../plantillas/entity/plantilla.entity';
 import { SuscripcionEntity } from '../suscripciones/entity/suscripcion.entity';
 import { BETA_FULL_ACCESS_ENABLED } from '../suscripciones/suscripciones.service';
-import { LoginDto, RegisterDto } from './dto/auth.dto';
+import {
+  ChangePasswordDto,
+  DeleteAccountDto,
+  ForgotPasswordDto,
+  LoginDto,
+  RegisterDto,
+  ResetPasswordDto,
+} from './dto/auth.dto';
+import { RecuperacionContrasenaEntity } from './entity/recuperacion-contrasena.entity';
 import { UsuarioEntity } from './entity/usuario.entity';
 
 interface JwtPayload {
@@ -26,14 +39,26 @@ interface JwtPayload {
   correo: string;
 }
 
+export const CURRENT_TERMS_VERSION = '2026-01';
+const RESET_CODE_EXPIRY_MS = 15 * 60 * 1000;
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @Inject('DATABASE') private readonly db: DataSource,
     private readonly jwt: JwtService,
+    private readonly config: ConfigService<Environment, true>,
   ) {}
 
   async register(dto: RegisterDto) {
+    if (dto.aceptaTerminos === false) {
+      throw new BadRequestException(
+        'Debes aceptar los Términos de uso y la Política de privacidad para crear tu cuenta.',
+      );
+    }
+
     const correo = dto.correo.trim().toLowerCase();
     const userRepo = this.db.getRepository(UsuarioEntity);
 
@@ -47,6 +72,7 @@ export class AuthService {
     }
 
     const contrasenaHash = await bcrypt.hash(dto.contrasena, 10);
+    const now = new Date();
 
     const createdUser = await this.db.transaction(async (manager) => {
       const usuario = manager.create(UsuarioEntity, {
@@ -54,7 +80,10 @@ export class AuthService {
         contrasenaHash,
         googleId: null,
         onboardingCompleto: 0,
-        ultimoAcceso: new Date(),
+        ultimoAcceso: now,
+        terminosAceptadosAt: now,
+        terminosVersion: dto.terminosVersion?.trim() || CURRENT_TERMS_VERSION,
+        fechaEliminacion: null,
         isActive: 1,
       });
       const savedUser = await manager.save(UsuarioEntity, usuario);
@@ -111,7 +140,7 @@ export class AuthService {
       return { ...savedUser, id: userId };
     });
 
-    return this.buildSessionResponse(createdUser.id);
+    return this.buildSessionResponse(createdUser.id, true);
   }
 
   async login(dto: LoginDto) {
@@ -136,11 +165,233 @@ export class AuthService {
       modifiedBy: userId,
     });
 
-    return this.buildSessionResponse(userId);
+    return this.buildSessionResponse(userId, true);
   }
 
+  /**
+   * Renovación deslizante (sliding session de 90 días):
+   * Cada vez que el usuario abre la app con una sesión válida, actualizamos
+   * ULTIMO_ACCESO y devolvemos un nuevo JWT fresco. Si pasa 90 días sin
+   * ingresar, el token vence de forma natural y vuelve a pedir contraseña.
+   */
   async getSession(userId: number) {
-    return this.buildSessionResponse(userId, false);
+    await this.db.getRepository(UsuarioEntity).update(userId, {
+      ultimoAcceso: new Date(),
+      modifiedBy: userId,
+    });
+    return this.buildSessionResponse(userId, true);
+  }
+
+  async changePassword(userId: number, dto: ChangePasswordDto) {
+    const userRepo = this.db.getRepository(UsuarioEntity);
+    const usuario = await userRepo.findOne({
+      where: { id: userId, isActive: 1 },
+    });
+
+    if (!usuario || !usuario.contrasenaHash || !usuario.correo) {
+      throw new UnauthorizedException('Usuario no encontrado.');
+    }
+
+    const matches = await bcrypt.compare(
+      dto.contrasenaActual,
+      usuario.contrasenaHash,
+    );
+    if (!matches) {
+      throw new BadRequestException('La contraseña actual es incorrecta.');
+    }
+
+    const sameAsOld = await bcrypt.compare(
+      dto.nuevaContrasena,
+      usuario.contrasenaHash,
+    );
+    if (sameAsOld) {
+      throw new BadRequestException(
+        'La nueva contraseña debe ser diferente a la actual.',
+      );
+    }
+
+    const newHash = await bcrypt.hash(dto.nuevaContrasena, 10);
+    await userRepo.update(userId, {
+      contrasenaHash: newHash,
+      modifiedBy: userId,
+    });
+
+    const accessToken = await this.jwt.signAsync({
+      sub: userId,
+      correo: usuario.correo,
+    });
+
+    return {
+      ok: true,
+      accessToken,
+      message: 'Tu contraseña se actualizó correctamente.',
+    };
+  }
+
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const correo = dto.correo.trim().toLowerCase();
+    const userRepo = this.db.getRepository(UsuarioEntity);
+    const recupRepo = this.db.getRepository(RecuperacionContrasenaEntity);
+    const resendApiKey = this.config.get('resendApiKey', { infer: true });
+
+    const usuario = await userRepo.findOne({
+      where: { correo, isActive: 1 },
+    });
+
+    if (usuario) {
+      const userId = Number(usuario.id);
+      const code = String(randomInt(100000, 1000000));
+      const tokenHash = await bcrypt.hash(code, 10);
+      const fechaExpira = new Date(Date.now() + RESET_CODE_EXPIRY_MS);
+
+      await recupRepo.update(
+        { usuarioId: userId, usado: 0, isActive: 1 },
+        { isActive: 0, modifiedBy: userId },
+      );
+
+      const recup = recupRepo.create({
+        usuarioId: userId,
+        tokenHash,
+        fechaExpira,
+        usado: 0,
+        createdBy: userId,
+        modifiedBy: userId,
+        isActive: 1,
+      });
+      await recupRepo.save(recup);
+
+      if (resendApiKey) {
+        await this.sendResetCodeEmail(correo, code);
+      } else {
+        this.logger.warn(
+          `RESEND_API_KEY no configurada. Código de recuperación generado para usuario ${userId} (expira en 15 min).`,
+        );
+      }
+    }
+
+    return {
+      ok: true,
+      emailConfigured: Boolean(resendApiKey),
+      message: resendApiKey
+        ? 'Si el correo está registrado en Salcot, recibirás un código de 6 dígitos en los próximos minutos.'
+        : 'El envío automático de correos aún no está activado en el servidor. Contacta a soporte de Salcot para restablecer tu acceso.',
+    };
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const correo = dto.correo.trim().toLowerCase();
+    const userRepo = this.db.getRepository(UsuarioEntity);
+    const recupRepo = this.db.getRepository(RecuperacionContrasenaEntity);
+
+    const usuario = await userRepo.findOne({
+      where: { correo, isActive: 1 },
+    });
+    if (!usuario) {
+      throw new BadRequestException('El código es inválido o ya expiró.');
+    }
+
+    const userId = Number(usuario.id);
+    const latest = await recupRepo.findOne({
+      where: { usuarioId: userId, usado: 0, isActive: 1 },
+      order: { id: 'DESC' },
+    });
+
+    if (
+      !latest ||
+      !latest.tokenHash ||
+      !latest.fechaExpira ||
+      latest.fechaExpira.getTime() < Date.now()
+    ) {
+      throw new BadRequestException('El código es inválido o ya expiró.');
+    }
+
+    const validCode = await bcrypt.compare(dto.codigo.trim(), latest.tokenHash);
+    if (!validCode) {
+      throw new BadRequestException('El código de verificación no coincide.');
+    }
+
+    const newHash = await bcrypt.hash(dto.nuevaContrasena, 10);
+
+    await this.db.transaction(async (manager) => {
+      await manager.update(UsuarioEntity, userId, {
+        contrasenaHash: newHash,
+        modifiedBy: userId,
+      });
+      await manager.update(RecuperacionContrasenaEntity, Number(latest.id), {
+        usado: 1,
+        modifiedBy: userId,
+      });
+    });
+
+    return {
+      ok: true,
+      message:
+        'Contraseña restablecida correctamente. Ya puedes iniciar sesión.',
+    };
+  }
+
+  async deleteAccount(userId: number, dto: DeleteAccountDto) {
+    const userRepo = this.db.getRepository(UsuarioEntity);
+    const usuario = await userRepo.findOne({
+      where: { id: userId, isActive: 1 },
+    });
+
+    if (!usuario) {
+      throw new UnauthorizedException('Usuario no encontrado.');
+    }
+
+    if (usuario.contrasenaHash) {
+      const valid = await bcrypt.compare(dto.contrasena, usuario.contrasenaHash);
+      if (!valid) {
+        throw new BadRequestException(
+          'La contraseña ingresada es incorrecta. No se eliminó la cuenta.',
+        );
+      }
+    }
+
+    const now = new Date();
+    const anonymizedEmail = `eliminado_${userId}_${Date.now()}@salcot.invalid`;
+
+    await this.db.transaction(async (manager) => {
+      await manager.query(
+        `UPDATE abonos SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
+        [userId, userId],
+      );
+      await manager.query(
+        `UPDATE cotizaciones SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
+        [userId, userId],
+      );
+      await manager.query(
+        `UPDATE clientes SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
+        [userId, userId],
+      );
+      await manager.query(
+        `UPDATE negocios SET IS_ACTIVE = 0, LOGO_URL = NULL, MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
+        [userId, userId],
+      );
+      await manager.query(
+        `UPDATE suscripciones SET IS_ACTIVE = 0, ESTADO = 'CANCELADA', MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
+        [userId, userId],
+      );
+      await manager.query(
+        `UPDATE recuperaciones_contrasena SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
+        [userId, userId],
+      );
+
+      await manager.update(UsuarioEntity, userId, {
+        correo: anonymizedEmail,
+        contrasenaHash: null,
+        googleId: null,
+        fechaEliminacion: now,
+        isActive: 0,
+        modifiedBy: userId,
+      });
+    });
+
+    return {
+      ok: true,
+      message: 'Tu cuenta y todos los datos asociados han sido eliminados.',
+    };
   }
 
   async verifyToken(token: string): Promise<AuthUser> {
@@ -156,6 +407,48 @@ export class AuthService {
       return { id: Number(usuario.id), correo: usuario.correo };
     } catch {
       throw new UnauthorizedException('Sesión inválida o expirada.');
+    }
+  }
+
+  private async sendResetCodeEmail(to: string, code: string) {
+    const apiKey = this.config.get('resendApiKey', { infer: true });
+    const from = this.config.get('mailFrom', { infer: true });
+    if (!apiKey) return;
+
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from,
+          to: [to],
+          subject: 'Código de recuperación de contraseña — Salcot',
+          html: `
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #111827;">
+              <h2 style="margin: 0 0 12px; font-size: 20px;">Restablecer tu contraseña</h2>
+              <p style="margin: 0 0 16px; color: #4b5563; font-size: 14px; line-height: 1.5;">
+                Recibimos una solicitud para cambiar la contraseña de tu cuenta de <strong>Salcot</strong>. Ingresa el siguiente código en la app:
+              </p>
+              <div style="background: #f3f4f6; border-radius: 12px; padding: 18px; text-align: center; font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #7c3aed;">
+                ${code}
+              </div>
+              <p style="margin: 16px 0 0; color: #6b7280; font-size: 12px; line-height: 1.5;">
+                Este código vence en 15 minutos. Si no solicitaste este cambio, puedes ignorar este correo.
+              </p>
+            </div>
+          `,
+        }),
+      });
+      if (!response.ok) {
+        this.logger.error(
+          `Error enviando correo de recuperación vía Resend (HTTP ${response.status}).`,
+        );
+      }
+    } catch (error) {
+      this.logger.error('Fallo al contactar API de Resend', error);
     }
   }
 
@@ -201,6 +494,7 @@ export class AuthService {
         correo: usuario.correo,
         onboardingCompleto: Boolean(usuario.onboardingCompleto),
         ultimoAcceso: usuario.ultimoAcceso,
+        terminosVersion: usuario.terminosVersion ?? null,
       },
       negocio: negocio
         ? {

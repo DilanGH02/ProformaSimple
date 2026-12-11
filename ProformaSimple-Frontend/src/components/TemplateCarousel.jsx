@@ -51,12 +51,14 @@ function TemplateMiniPreview({ templateId, negocio, colorOverride, compact = fal
             <div className="grid grid-cols-12 gap-1 items-center">
               <span className="col-span-3 text-slate-500 italic">Nombre:</span>
               <span className="col-span-9 bg-slate-200/80 px-1 py-0.5 font-bold truncate">
-                ASOCIACIÓN DE DESARROLLO
+                COMERCIAL EJEMPLO S.A.
               </span>
             </div>
             <div className="grid grid-cols-12 gap-1 items-center">
               <span className="col-span-3 text-slate-500 italic">Dirección:</span>
-              <span className="col-span-9 bg-slate-200/80 px-1 py-0.5 truncate">Centro, Limón</span>
+              <span className="col-span-9 bg-slate-200/80 px-1 py-0.5 truncate">
+                Avenida Central, San José
+              </span>
             </div>
           </div>
 
@@ -93,15 +95,15 @@ function TemplateMiniPreview({ templateId, negocio, colorOverride, compact = fal
             <div className="divide-y divide-slate-200 min-h-[42px]">
               <div className="grid grid-cols-12 py-0.5 px-0.5">
                 <span className="col-span-2 text-center">1</span>
-                <span className="col-span-5 truncate">EXTINTOR PQS 10 LB</span>
-                <span className="col-span-2 text-right">40,000</span>
-                <span className="col-span-3 text-right font-semibold">₡40,000</span>
+                <span className="col-span-5 truncate">MANTENIMIENTO GENERAL</span>
+                <span className="col-span-2 text-right">45,000</span>
+                <span className="col-span-3 text-right font-semibold">₡45,000</span>
               </div>
               <div className="grid grid-cols-12 py-0.5 px-0.5">
                 <span className="col-span-2 text-center">1</span>
-                <span className="col-span-5 truncate">EXTINTOR PQS 20 LB</span>
-                <span className="col-span-2 text-right">80,000</span>
-                <span className="col-span-3 text-right font-semibold">₡80,000</span>
+                <span className="col-span-5 truncate">INSTALACIÓN EQUIPO</span>
+                <span className="col-span-2 text-right">75,000</span>
+                <span className="col-span-3 text-right font-semibold">₡75,000</span>
               </div>
             </div>
           </div>
@@ -130,7 +132,7 @@ function TemplateMiniPreview({ templateId, negocio, colorOverride, compact = fal
             </div>
           </div>
           <p className="text-[4.6px] font-bold text-red-700 leading-snug">
-            NOTA: Sujeta a disponibilidad de materiales y equipos en bodega.
+            NOTA: Cotización válida por los días indicados. Sujeta a disponibilidad.
           </p>
         </div>
       </div>
@@ -161,7 +163,7 @@ function TemplateMiniPreview({ templateId, negocio, colorOverride, compact = fal
           <div className="border border-slate-500 divide-y divide-slate-300 text-[5px]">
             <div className="grid grid-cols-12">
               <span className="col-span-8 px-1 py-0.5 font-bold truncate border-r border-slate-400">
-                CLIENTE: ASOCIACIÓN POCORA
+                CLIENTE: COMERCIAL EJEMPLO
               </span>
               <span className="col-span-4 px-1 py-0.5 font-bold">Fecha: 20 nov</span>
             </div>
@@ -185,13 +187,13 @@ function TemplateMiniPreview({ templateId, negocio, colorOverride, compact = fal
             <div className="divide-y divide-slate-200 min-h-[48px]">
               <div className="grid grid-cols-12 py-0.5 px-1">
                 <span className="col-span-2 text-center">1</span>
-                <span className="col-span-6 truncate">EXTINTOR POLVO 10 LB</span>
-                <span className="col-span-4 text-right">₡45,500</span>
+                <span className="col-span-6 truncate">MANTENIMIENTO PREVENTIVO</span>
+                <span className="col-span-4 text-right">₡45,000</span>
               </div>
               <div className="grid grid-cols-12 py-0.5 px-1">
                 <span className="col-span-2 text-center">1</span>
-                <span className="col-span-6 truncate">EXTINTOR POLVO 20 LB</span>
-                <span className="col-span-4 text-right">₡85,500</span>
+                <span className="col-span-6 truncate">INSTALACIÓN DE EQUIPO</span>
+                <span className="col-span-4 text-right">₡75,000</span>
               </div>
             </div>
           </div>

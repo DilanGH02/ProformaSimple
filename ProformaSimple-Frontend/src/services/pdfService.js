@@ -5,7 +5,11 @@ import {
   METODOS_PAGO,
 } from '../utils/formatters.js'
 import { getTemplateById } from './pdf/registry.js'
-import { isNativeApp, sharePdfNatively } from './nativeBridge.js'
+import {
+  isNativeApp,
+  savePdfToDeviceNatively,
+  sharePdfNatively,
+} from './nativeBridge.js'
 import {
   PDF_FONT,
   createPdf,
@@ -213,12 +217,15 @@ export async function shareOrDownloadCotizacionPdf(
   const message = summaryLines.join('\n')
 
   if (isNativeApp()) {
+    if (!openWhatsApp) {
+      return savePdfToDeviceNatively({ blob, filename })
+    }
     return sharePdfNatively({
       blob,
       filename,
       title: meta.tituloPdf,
-      text: openWhatsApp ? message : undefined,
-      dialogTitle: openWhatsApp ? 'Enviar PDF por WhatsApp' : 'Guardar o compartir PDF',
+      text: message,
+      dialogTitle: 'Enviar PDF por WhatsApp',
     })
   }
 

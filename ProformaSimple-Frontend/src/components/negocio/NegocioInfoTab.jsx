@@ -97,7 +97,7 @@ export default function NegocioInfoTab({
               type="text"
               required
               id="business-name"
-              placeholder="Ej. Extintores Siquirres"
+              placeholder="Ej. Servicios Técnicos del Norte"
               value={form.nombre}
               onChange={(e) => patchForm({ ...form, nombre: e.target.value })}
               className="salcot-cell-input"
@@ -110,7 +110,7 @@ export default function NegocioInfoTab({
               <input
                 type="text"
                 maxLength={150}
-                placeholder="Ej. DIPAU E.I.R.L"
+                placeholder="Ej. Mi Empresa S.R.L."
                 className="salcot-cell-input"
                 value={form.razonSocial}
                 onChange={(e) => patchForm({ ...form, razonSocial: e.target.value })}
@@ -121,7 +121,7 @@ export default function NegocioInfoTab({
               <input
                 type="text"
                 maxLength={40}
-                placeholder="Ej. 3-105-919399"
+                placeholder="Ej. 3-101-000000"
                 className="salcot-cell-input font-mono-num"
                 value={form.cedulaJuridica}
                 onChange={(e) => patchForm({ ...form, cedulaJuridica: e.target.value })}

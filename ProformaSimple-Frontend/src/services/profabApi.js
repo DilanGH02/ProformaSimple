@@ -10,17 +10,59 @@ export const authApi = {
     setToken(res.accessToken)
     return res
   },
-  async register(correo, contrasena, nombreNegocio) {
+  async register(correo, contrasena, nombreNegocio, aceptaTerminos = true) {
     const res = await api('/auth/register', {
       method: 'POST',
       auth: false,
-      body: { correo, contrasena, nombreNegocio },
+      body: {
+        correo,
+        contrasena,
+        nombreNegocio,
+        aceptaTerminos,
+        terminosVersion: '2026-01',
+      },
     })
     setToken(res.accessToken)
     return res
   },
-  me(signal) {
-    return api('/auth/me', { signal })
+  async me(signal) {
+    const res = await api('/auth/me', { signal })
+    if (res?.accessToken) {
+      setToken(res.accessToken)
+    }
+    return res
+  },
+  async changePassword({ contrasenaActual, nuevaContrasena }) {
+    const res = await api('/auth/change-password', {
+      method: 'POST',
+      body: { contrasenaActual, nuevaContrasena },
+    })
+    if (res?.accessToken) {
+      setToken(res.accessToken)
+    }
+    return res
+  },
+  forgotPassword(correo) {
+    return api('/auth/forgot-password', {
+      method: 'POST',
+      auth: false,
+      body: { correo },
+    })
+  },
+  resetPassword({ correo, codigo, nuevaContrasena }) {
+    return api('/auth/reset-password', {
+      method: 'POST',
+      auth: false,
+      body: { correo, codigo, nuevaContrasena },
+    })
+  },
+  async deleteAccount(contrasena) {
+    const res = await api('/auth/account', {
+      method: 'DELETE',
+      body: { contrasena },
+    })
+    setToken(null)
+    return res
   },
   async logout() {
     try {

@@ -94,7 +94,7 @@ export default function NegocioPagosTab({ payment, patchPayment }) {
           <textarea
             rows={2}
             className="salcot-cell-input resize-none"
-            placeholder="Ej. Favor elaborar cheque a nombre de: DIPAU E.I.R.L&#10;Cédula 3-105-919399"
+            placeholder="Ej. Favor emitir pago a nombre de: Mi Empresa S.R.L.&#10;Cédula 3-101-000000"
             value={payment.other}
             onChange={(e) => patchPayment({ ...payment, other: e.target.value })}
           />

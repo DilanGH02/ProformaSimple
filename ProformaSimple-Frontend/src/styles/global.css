@@ -85,6 +85,15 @@
   .onboarding-page .profab-card {
     border-radius: 1.25rem;
   }
+
+  .onboarding-page .ob-control,
+  .onboarding-page .ob-step {
+    border-radius: 0.75rem;
+  }
+
+  .onboarding-page .ob-badge {
+    border-radius: 9999px;
+  }
 }
 
 .tabular-nums {

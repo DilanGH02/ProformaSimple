@@ -1,4 +1,12 @@
-import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsOptional,
+  IsString,
+  Length,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class RegisterDto {
   @IsEmail({}, { message: 'Ingresa un correo electrónico válido.' })
@@ -14,6 +22,15 @@ export class RegisterDto {
   @IsString()
   @MaxLength(150)
   nombreNegocio?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  aceptaTerminos?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  terminosVersion?: string;
 }
 
 export class LoginDto {
@@ -23,6 +40,46 @@ export class LoginDto {
 
   @IsString()
   @MinLength(1, { message: 'Ingresa tu contraseña.' })
+  @MaxLength(100)
+  contrasena: string;
+}
+
+export class ChangePasswordDto {
+  @IsString()
+  @MinLength(1, { message: 'Ingresa tu contraseña actual.' })
+  @MaxLength(100)
+  contrasenaActual: string;
+
+  @IsString()
+  @MinLength(8, { message: 'La nueva contraseña debe tener al menos 8 caracteres.' })
+  @MaxLength(100)
+  nuevaContrasena: string;
+}
+
+export class ForgotPasswordDto {
+  @IsEmail({}, { message: 'Ingresa un correo electrónico válido.' })
+  @MaxLength(150)
+  correo: string;
+}
+
+export class ResetPasswordDto {
+  @IsEmail({}, { message: 'Ingresa un correo electrónico válido.' })
+  @MaxLength(150)
+  correo: string;
+
+  @IsString()
+  @Length(6, 6, { message: 'El código de verificación debe tener 6 dígitos.' })
+  codigo: string;
+
+  @IsString()
+  @MinLength(8, { message: 'La nueva contraseña debe tener al menos 8 caracteres.' })
+  @MaxLength(100)
+  nuevaContrasena: string;
+}
+
+export class DeleteAccountDto {
+  @IsString()
+  @MinLength(1, { message: 'Ingresa tu contraseña para confirmar la eliminación.' })
   @MaxLength(100)
   contrasena: string;
 }

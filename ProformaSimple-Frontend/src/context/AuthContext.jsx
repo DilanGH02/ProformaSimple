@@ -3,9 +3,45 @@ import { getToken, setToken } from '../services/apiClient.js'
 import { authApi } from '../services/profabApi.js'
 import { AuthContext } from './authContextInstance.js'
 
+const SESSION_CACHE_KEY = 'salcot-session-cache'
+
+function readCachedSession() {
+  try {
+    if (!getToken()) return null
+    const raw = localStorage.getItem(SESSION_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return parsed?.usuario ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function writeCachedSession(data) {
+  try {
+    if (!data?.usuario) {
+      localStorage.removeItem(SESSION_CACHE_KEY)
+      return
+    }
+    const { accessToken: _omit, ...safeSnapshot } = data
+    void _omit
+    localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(safeSnapshot))
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(null)
-  const [loading, setLoading] = useState(() => Boolean(getToken()))
+  const [session, setSessionState] = useState(() => readCachedSession())
+  const [loading, setLoading] = useState(() => Boolean(getToken()) && !readCachedSession())
+
+  const setSession = useCallback((updater) => {
+    setSessionState((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater
+      writeCachedSession(next)
+      return next
+    })
+  }, [])
 
   const refreshSession = useCallback(async () => {
     if (!getToken()) {
@@ -17,14 +53,19 @@ export function AuthProvider({ children }) {
       const data = await authApi.me()
       setSession(data)
       return data
-    } catch {
-      setToken(null)
-      setSession(null)
-      return null
+    } catch (err) {
+      // Solo cerramos sesión si el token fue rechazado (401).
+      // Si es error de red/offline (status 0) o fallo temporal del servidor, conservamos la sesión local.
+      if (err?.status === 401) {
+        setToken(null)
+        setSession(null)
+        return null
+      }
+      return readCachedSession()
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [setSession])
 
   useEffect(() => {
     if (!getToken()) return
@@ -38,8 +79,10 @@ export function AuthProvider({ children }) {
       })
       .catch((err) => {
         if (!active || err?.name === 'AbortError') return
-        setToken(null)
-        setSession(null)
+        if (err?.status === 401) {
+          setToken(null)
+          setSession(null)
+        }
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -49,7 +92,7 @@ export function AuthProvider({ children }) {
       active = false
       controller.abort()
     }
-  }, [])
+  }, [setSession])
 
   useEffect(() => {
     const onSessionChange = () => {
@@ -57,7 +100,7 @@ export function AuthProvider({ children }) {
     }
     window.addEventListener('profab-session-changed', onSessionChange)
     return () => window.removeEventListener('profab-session-changed', onSessionChange)
-  }, [])
+  }, [setSession])
 
   const login = async (correo, contrasena) => {
     const data = await authApi.login(correo, contrasena)
@@ -65,8 +108,8 @@ export function AuthProvider({ children }) {
     return data
   }
 
-  const register = async (correo, contrasena, nombreNegocio) => {
-    const data = await authApi.register(correo, contrasena, nombreNegocio)
+  const register = async (correo, contrasena, nombreNegocio, aceptaTerminos = true) => {
+    const data = await authApi.register(correo, contrasena, nombreNegocio, aceptaTerminos)
     setSession(data)
     return data
   }
@@ -74,6 +117,12 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     await authApi.logout()
     setSession(null)
+  }
+
+  const deleteAccount = async (contrasena) => {
+    const res = await authApi.deleteAccount(contrasena)
+    setSession(null)
+    return res
   }
 
   const updateNegocioState = (negocio, onboardingCompleto = true) => {
@@ -107,6 +156,7 @@ export function AuthProvider({ children }) {
         login,
         register,
         logout,
+        deleteAccount,
         refreshSession,
         updateNegocioState,
         updateSuscripcionState,

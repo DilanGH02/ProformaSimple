@@ -17,7 +17,7 @@ import {
 } from '../shared.js'
 
 /**
- * Plantilla Clásica Corporativa (estilo Extintores Siquirres / Excel empresarial formal).
+ * Plantilla Clásica Corporativa (formato empresarial formal tipo hoja de cálculo).
  * Incluye:
  *  - Encabezado de 3 columnas: Logo | Razón social + Cédula + Nombre + Teléfono + Correo | Título + Ficha derecha
  *  - Bloque "Cotizar para" (Nombre, Compañía, Dirección, Ciudad, Teléfono)

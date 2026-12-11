@@ -21,12 +21,26 @@ function isOlderVersion(current, target) {
   return false
 }
 
+function readPreviewUpdateParam() {
+  if (typeof window === 'undefined') return null
+  const mode = new URLSearchParams(window.location.search).get('previewUpdate')
+  if (mode !== 'optional' && mode !== 'forced') return null
+  return {
+    forced: mode === 'forced',
+    installedVersion: '1.0.0',
+    latestVersion: '1.1.0',
+    playStoreUrl: 'https://play.google.com/store/apps/details?id=com.salcot.app',
+    releaseNotes:
+      'Mejoras en el diseño de cotizaciones PDF, soporte offline mejorado y correcciones generales.',
+  }
+}
+
 export default function AppUpdateChecker() {
-  const [updateInfo, setUpdateInfo] = useState(null)
+  const [updateInfo, setUpdateInfo] = useState(() => readPreviewUpdateParam())
   const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
-    if (!isNativeApp()) return
+    if (readPreviewUpdateParam() || !isNativeApp()) return
 
     let cancelled = false
     const controller = new AbortController()

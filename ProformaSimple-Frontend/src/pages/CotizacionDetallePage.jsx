@@ -1,15 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Calendar, Download, Loader2, Pencil, Phone, Send, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Calendar,
+  Download,
+  Eye,
+  Loader2,
+  Pencil,
+  Phone,
+  Send,
+  Trash2,
+} from 'lucide-react'
 import StatusBadge from '../components/StatusBadge.jsx'
 import Toast from '../components/Toast.jsx'
+import PdfPreviewDialog from '../components/common/PdfPreviewDialog.jsx'
 import AbonoModal from '../components/cotizaciones/AbonoModal.jsx'
 import DetalleAbonosPanel from '../components/cotizaciones/DetalleAbonosPanel.jsx'
 import DetalleMetricas from '../components/cotizaciones/DetalleMetricas.jsx'
 import DetalleTrabajoCard from '../components/cotizaciones/DetalleTrabajoCard.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 import {
+  buildCotizacionPdf,
   getTemplateById,
+  prepareNegocioForPdf,
   shareOrDownloadAbonoPdf,
   shareOrDownloadCotizacionPdf,
 } from '../services/pdfService.js'
@@ -33,6 +46,13 @@ export default function CotizacionDetallePage() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState(null)
+  const [previewUrl, setPreviewUrl] = useState('')
+  const [previewFileName, setPreviewFileName] = useState('documento-salcot.pdf')
+  const previewDialog = useRef(null)
+
+  useEffect(() => {
+    if (previewUrl) return () => URL.revokeObjectURL(previewUrl)
+  }, [previewUrl])
 
   const [showAbonoModal, setShowAbonoModal] = useState(false)
   const [abonoForm, setAbonoForm] = useState({
@@ -151,6 +171,35 @@ export default function CotizacionDetallePage() {
     }
   }
 
+  const handlePreviewPdf = async () => {
+    if (!cotizacion) return
+    try {
+      const pdfNegocio = await prepareNegocioForPdf(negocio)
+      const { doc, filename } = buildCotizacionPdf(cotizacion, pdfNegocio, suscripcion)
+      const blob = doc.output('blob')
+      setPreviewFileName(filename)
+      previewDialog.current?.showModal()
+      setPreviewUrl(URL.createObjectURL(blob))
+    } catch {
+      setToast({ type: 'error', message: 'No se pudo generar la vista previa del PDF.' })
+    }
+  }
+
+  const handleDownloadPdf = async () => {
+    if (!cotizacion) return
+    try {
+      const res = await shareOrDownloadCotizacionPdf(cotizacion, negocio, suscripcion, false)
+      if (res?.savedToDevice) {
+        setToast({
+          type: 'success',
+          message: `PDF guardado en ${res.locationLabel}`,
+        })
+      }
+    } catch (err) {
+      setToast({ type: 'error', message: err.message || 'No se pudo descargar el PDF.' })
+    }
+  }
+
   const handleEliminarCotizacion = async () => {
     if (!window.confirm('¿Archivar/eliminar esta cotización del historial?')) return
     setBusy(true)
@@ -198,6 +247,14 @@ export default function CotizacionDetallePage() {
   return (
     <div className="profab-detail space-y-4 md:space-y-5">
       <Toast toast={toast} onClose={() => setToast(null)} />
+
+      <PdfPreviewDialog
+        dialogRef={previewDialog}
+        title={`${docMeta.tituloCorto} ${cotizacion.consecutivoLabel}`}
+        previewUrl={previewUrl}
+        fileName={previewFileName}
+        onClose={() => setPreviewUrl('')}
+      />
 
       {/* Barra superior de navegación y acciones */}
       <div className="flex items-center justify-between gap-2">
@@ -274,13 +331,23 @@ export default function CotizacionDetallePage() {
             </button>
             <button
               type="button"
-              onClick={() => shareOrDownloadCotizacionPdf(cotizacion, negocio, suscripcion, false)}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl salcot-btn-secondary text-xs sm:text-sm font-bold cursor-pointer"
+              onClick={handlePreviewPdf}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl salcot-btn-secondary text-xs sm:text-sm font-bold cursor-pointer"
+              title="Ver PDF"
+              aria-label="Ver PDF"
+            >
+              <Eye className="w-4 h-4 text-[var(--salcot-text-2)]" />
+              <span className="hidden sm:inline">Ver PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl salcot-btn-secondary text-xs sm:text-sm font-bold cursor-pointer"
               title="Descargar PDF"
               aria-label="Descargar PDF"
             >
               <Download className="w-4 h-4 text-[var(--salcot-text-2)]" />
-              <span className="hidden sm:inline">PDF</span>
+              <span className="hidden sm:inline">Descargar</span>
             </button>
           </div>
         </div>

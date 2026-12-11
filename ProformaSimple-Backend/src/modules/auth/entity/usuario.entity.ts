@@ -20,6 +20,15 @@ export class UsuarioEntity {
   @Column({ name: 'ULTIMO_ACCESO', type: 'datetime', nullable: true })
   ultimoAcceso: Date | null;
 
+  @Column({ name: 'TERMINOS_ACEPTADOS_AT', type: 'datetime', nullable: true })
+  terminosAceptadosAt: Date | null;
+
+  @Column({ name: 'TERMINOS_VERSION', type: 'varchar', length: 20, nullable: true })
+  terminosVersion: string | null;
+
+  @Column({ name: 'FECHA_ELIMINACION', type: 'datetime', nullable: true })
+  fechaEliminacion: Date | null;
+
   @Column({ name: 'CREATED_BY', type: 'bigint', nullable: true })
   createdBy: number | null;
 

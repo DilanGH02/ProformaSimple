@@ -9,6 +9,7 @@ import AuthPage from '../pages/AuthPage.jsx'
 import CotizacionDetallePage from '../pages/CotizacionDetallePage.jsx'
 import CrearCotizacionPage from '../pages/CrearCotizacionPage.jsx'
 import HistorialPage from '../pages/HistorialPage.jsx'
+import LegalPage from '../pages/LegalPage.jsx'
 import NegocioPage from '../pages/NegocioPage.jsx'
 import SuscripcionPage from '../pages/SuscripcionPage.jsx'
 import OnboardingPage from '../pages/OnboardingPage.jsx'
@@ -39,6 +40,9 @@ export default function AppRouter() {
         <AppUpdateChecker />
         <BrowserRouter>
           <Routes>
+            <Route path="/privacidad" element={<LegalPage type="privacidad" />} />
+            <Route path="/terminos" element={<LegalPage type="terminos" />} />
+            <Route path="/eliminar-cuenta" element={<LegalPage type="eliminar-cuenta" />} />
             <Route
               path="/login"
               element={

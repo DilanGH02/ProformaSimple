@@ -69,6 +69,50 @@ export function initNativeApp() {
 }
 
 /**
+ * Guarda el PDF directamente en la carpeta Documentos/Salcot del teléfono
+ * sin abrir WhatsApp ni el menú de compartir.
+ */
+export async function savePdfToDeviceNatively({ blob, filename }) {
+  const safeName = sanitizeFileName(filename)
+  const base64Data = await blobToBase64(blob)
+  const relativePath = `Salcot/${safeName}`
+
+  try {
+    const saved = await Filesystem.writeFile({
+      path: relativePath,
+      data: base64Data,
+      directory: Directory.Documents,
+      recursive: true,
+    })
+    return {
+      savedToDevice: true,
+      filename: safeName,
+      locationLabel: `Documentos/${relativePath}`,
+      uri: saved.uri,
+    }
+  } catch {
+    const saved = await Filesystem.writeFile({
+      path: relativePath,
+      data: base64Data,
+      directory: Directory.Data,
+      recursive: true,
+    })
+    return {
+      savedToDevice: true,
+      filename: safeName,
+      locationLabel: safeName,
+      uri: saved.uri,
+    }
+  }
+}
+
+export async function savePdfFromUrlToDeviceNatively({ url, filename }) {
+  const response = await fetch(url)
+  const blob = await response.blob()
+  return savePdfToDeviceNatively({ blob, filename })
+}
+
+/**
  * Guarda un PDF en caché nativa y abre el selector nativo de Android
  * (WhatsApp, guardar en Drive/Archivos, imprimir, etc.).
  */

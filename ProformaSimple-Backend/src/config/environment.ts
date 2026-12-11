@@ -11,6 +11,8 @@ export interface Environment {
   dbSsl: boolean;
   jwtSecret: string;
   jwtExpiresIn: string;
+  resendApiKey: string;
+  mailFrom: string;
   r2AccountId: string;
   r2Endpoint: string;
   r2AccessKeyId: string;
@@ -65,7 +67,9 @@ export function validateEnvironment(
     dbPoolSize: Number.isFinite(dbPoolSize) && dbPoolSize > 0 ? dbPoolSize : 5,
     dbSsl: String(values.DB_SSL ?? 'false').toLowerCase() === 'true',
     jwtSecret,
-    jwtExpiresIn: String(values.JWT_EXPIRES_IN ?? '7d'),
+    jwtExpiresIn: String(values.JWT_EXPIRES_IN ?? '90d'),
+    resendApiKey: String(values.RESEND_API_KEY ?? '').trim(),
+    mailFrom: String(values.MAIL_FROM ?? 'Salcot <no-reply@salcot.app>').trim(),
     r2AccountId,
     r2Endpoint,
     r2AccessKeyId: String(values.R2_ACCESS_KEY_ID ?? '').trim(),

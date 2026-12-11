@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Download, ExternalLink, FileText, Loader2, Share2, X } from 'lucide-react'
+import { Check, Download, ExternalLink, FileText, Loader2, Share2, X } from 'lucide-react'
 import * as pdfjsLib from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { isNativeApp, sharePdfFromUrlNatively } from '../../services/nativeBridge.js'
+import {
+  isNativeApp,
+  savePdfFromUrlToDeviceNatively,
+  sharePdfFromUrlNatively,
+} from '../../services/nativeBridge.js'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
@@ -84,6 +88,9 @@ export default function PdfPreviewDialog({
   const renderError = isSynced ? renderState.error : false
   const nativeMode = isNativeApp()
 
+  const [savingNative, setSavingNative] = useState(false)
+  const [savedNote, setSavedNote] = useState('')
+
   const handleNativeShare = async () => {
     if (!previewUrl) return
     try {
@@ -93,14 +100,31 @@ export default function PdfPreviewDialog({
     }
   }
 
+  const handleNativeSave = async () => {
+    if (!previewUrl || savingNative) return
+    setSavingNative(true)
+    setSavedNote('')
+    try {
+      const res = await savePdfFromUrlToDeviceNatively({ url: previewUrl, filename: fileName })
+      setSavedNote(`Guardado en ${res.locationLabel}`)
+    } catch {
+      setSavedNote('No se pudo guardar. Usa Compartir para guardarlo.')
+    } finally {
+      setSavingNative(false)
+    }
+  }
+
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby="pdf-preview-dialog-title"
-      onClose={onClose}
+      onClose={() => {
+        setSavedNote('')
+        onClose?.()
+      }}
       className="fixed inset-0 m-auto w-[calc(100%-0.75rem)] sm:w-[calc(100%-2rem)] max-w-4xl rounded-2xl bg-[var(--salcot-surface)] text-[var(--salcot-text)] border border-[var(--salcot-border)] shadow-2xl overflow-hidden backdrop:bg-black/80"
     >
-      {/* Barra superior: título a la izquierda, Abrir + Descargar + X siempre arriba a la derecha */}
+      {/* Barra superior: título a la izquierda, Guardar + Compartir/Abrir + X siempre arriba a la derecha */}
       <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-[var(--salcot-border)] px-3.5 sm:px-5 py-3 bg-[var(--salcot-surface)]">
         <h2
           id="pdf-preview-dialog-title"
@@ -112,14 +136,33 @@ export default function PdfPreviewDialog({
         <div className="flex items-center gap-1.5 shrink-0">
           {previewUrl &&
             (nativeMode ? (
-              <button
-                type="button"
-                onClick={handleNativeShare}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full profab-btn-primary text-white text-[11px] sm:text-xs font-bold transition cursor-pointer"
-              >
-                <Share2 className="w-3.5 h-3.5" />
-                <span>Compartir</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleNativeSave}
+                  disabled={savingNative}
+                  aria-label="Guardar PDF en el celular"
+                  title="Guardar PDF en Documentos/Salcot"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full salcot-btn-secondary text-[11px] sm:text-xs font-bold transition cursor-pointer disabled:opacity-60"
+                >
+                  {savingNative ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : savedNote.startsWith('Guardado') ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <Download className="w-3.5 h-3.5" />
+                  )}
+                  <span>Guardar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNativeShare}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full profab-btn-primary text-white text-[11px] sm:text-xs font-bold transition cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Compartir</span>
+                </button>
+              </>
             ) : (
               <>
                 <a
@@ -154,6 +197,12 @@ export default function PdfPreviewDialog({
           </button>
         </div>
       </div>
+
+      {savedNote && (
+        <div className="px-4 py-2 text-xs font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-b border-emerald-500/20 text-center">
+          {savedNote}
+        </div>
+      )}
 
       {/* Cuerpo: renderizado real en imagen/canvas compatible con Android, iOS y Desktop */}
       <div className="h-[min(78dvh,50rem)] overflow-y-auto bg-[var(--salcot-canvas)] p-2.5 sm:p-5">

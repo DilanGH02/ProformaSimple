@@ -300,7 +300,7 @@ export default function QuoteClienteSection({
                   <input
                     type="text"
                     maxLength={100}
-                    placeholder="Ej. Siquirres, Limón"
+                    placeholder="Ej. San José"
                     value={clienteCiudad}
                     onChange={(e) => setClienteCiudad(e.target.value)}
                     className="salcot-cell-input"
@@ -323,7 +323,7 @@ export default function QuoteClienteSection({
                       <input
                         type="text"
                         maxLength={100}
-                        placeholder="Ej. MALFARO"
+                        placeholder="Ej. Carlos M."
                         value={vendedor}
                         onChange={(e) => setVendedor(e.target.value)}
                         className="salcot-cell-input"

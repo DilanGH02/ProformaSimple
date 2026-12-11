@@ -9,9 +9,11 @@ import {
   LayoutTemplate,
   Eye,
   CheckCircle2,
+  ShieldCheck,
 } from 'lucide-react'
 import Toast from '../components/Toast.jsx'
 import PdfPreviewDialog from '../components/common/PdfPreviewDialog.jsx'
+import NegocioCuentaTab from '../components/negocio/NegocioCuentaTab.jsx'
 import NegocioDocumentoTab from '../components/negocio/NegocioDocumentoTab.jsx'
 import NegocioInfoTab from '../components/negocio/NegocioInfoTab.jsx'
 import NegocioPagosTab from '../components/negocio/NegocioPagosTab.jsx'
@@ -30,10 +32,11 @@ import { formatPaymentDetails, parsePaymentDetails } from '../utils/paymentDetai
 import { negocioApi } from '../services/profabApi.js'
 
 const CONFIG_TABS = [
-  { id: 'negocio', label: 'Negocio', icon: Store },
-  { id: 'plantilla', label: 'Plantilla', icon: LayoutTemplate },
-  { id: 'documento', label: 'Documento', icon: SlidersHorizontal },
-  { id: 'pagos', label: 'Pagos', icon: CreditCard },
+  { id: 'negocio', label: 'Negocio', mobileLabel: 'Negocio', icon: Store },
+  { id: 'plantilla', label: 'Plantilla', mobileLabel: 'Plantilla', icon: LayoutTemplate },
+  { id: 'documento', label: 'Documento', mobileLabel: 'Doc.', icon: SlidersHorizontal },
+  { id: 'pagos', label: 'Pagos', mobileLabel: 'Pagos', icon: CreditCard },
+  { id: 'cuenta', label: 'Cuenta', mobileLabel: 'Cuenta', icon: ShieldCheck },
 ]
 
 export default function NegocioPage() {
@@ -281,8 +284,8 @@ export default function NegocioPage() {
         aria-label="Secciones de configuración"
         className="salcot-tab-bar fixed top-14 inset-x-0 z-30 md:static md:inset-auto md:rounded-2xl md:border md:border-[var(--salcot-border)] overflow-x-auto no-scrollbar"
       >
-        <div className="grid grid-cols-4 w-full md:flex md:w-auto">
-          {CONFIG_TABS.map(({ id, label, icon }) => {
+        <div className="grid grid-cols-5 w-full md:flex md:w-auto">
+          {CONFIG_TABS.map(({ id, label, mobileLabel, icon }) => {
             const active = activeTab === id
             return (
               <button
@@ -291,7 +294,7 @@ export default function NegocioPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(id)}
-                className="salcot-tab-btn md:px-5"
+                className="salcot-tab-btn px-1 sm:px-3 md:px-5"
               >
                 {createElement(icon, {
                   className: `w-4 h-4 shrink-0 hidden sm:inline-block ${
@@ -299,7 +302,8 @@ export default function NegocioPage() {
                   }`,
                   'aria-hidden': true,
                 })}
-                <span className="truncate">{label}</span>
+                <span className="truncate md:hidden text-[12px]">{mobileLabel}</span>
+                <span className="truncate hidden md:inline">{label}</span>
               </button>
             )
           })}
@@ -343,44 +347,47 @@ export default function NegocioPage() {
         {activeTab === 'pagos' && (
           <NegocioPagosTab payment={payment} patchPayment={patchPayment} />
         )}
+        {activeTab === 'cuenta' && <NegocioCuentaTab onToast={setToast} />}
       </form>
 
-      {/* Barra de guardado móvil limpia justo sobre el nav inferior */}
-      <div
-        className="md:hidden fixed bottom-[calc(3.85rem+max(0.5rem,env(safe-area-inset-bottom)))] inset-x-0 z-30 border-t border-[var(--salcot-border)] px-3.5 py-2"
-        style={{
-          background: 'var(--salcot-nav-bg)',
-          backdropFilter: 'blur(14px)',
-          WebkitBackdropFilter: 'blur(14px)',
-        }}
-      >
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handlePreviewTemplate(form.plantillaPdf)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl salcot-btn-secondary text-xs font-bold shrink-0 cursor-pointer"
-            aria-label="Ver PDF de ejemplo"
-          >
-            <Eye className="w-4 h-4 text-[var(--salcot-text-2)]" />
-            <span>PDF</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl profab-btn-primary disabled:opacity-60 text-white text-sm font-extrabold cursor-pointer"
-          >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : dirty ? (
-              <Save className="w-4 h-4" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4" />
-            )}
-            <span>{saving ? 'Guardando...' : 'Guardar todo'}</span>
-          </button>
+      {/* Barra de guardado móvil limpia justo sobre el nav inferior (oculta en Cuenta) */}
+      {activeTab !== 'cuenta' && (
+        <div
+          className="md:hidden fixed bottom-[calc(3.85rem+max(0.5rem,env(safe-area-inset-bottom)))] inset-x-0 z-30 border-t border-[var(--salcot-border)] px-3.5 py-2"
+          style={{
+            background: 'var(--salcot-nav-bg)',
+            backdropFilter: 'blur(14px)',
+            WebkitBackdropFilter: 'blur(14px)',
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handlePreviewTemplate(form.plantillaPdf)}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl salcot-btn-secondary text-xs font-bold shrink-0 cursor-pointer"
+              aria-label="Ver PDF de ejemplo"
+            >
+              <Eye className="w-4 h-4 text-[var(--salcot-text-2)]" />
+              <span>PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl profab-btn-primary disabled:opacity-60 text-white text-sm font-extrabold cursor-pointer"
+            >
+              {saving ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : dirty ? (
+                <Save className="w-4 h-4" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4" />
+              )}
+              <span>{saving ? 'Guardando...' : 'Guardar todo'}</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }
