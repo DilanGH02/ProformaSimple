@@ -11,8 +11,8 @@ export default function NegocioPlantillaTab({
   onPreviewTemplate,
 }) {
   return (
-    <div className="space-y-4">
-      <section className="profab-card p-4 sm:p-6 space-y-4">
+    <div className="space-y-3 sm:space-y-4">
+      <section className="profab-card p-3 sm:p-6 space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="business-heading">
@@ -43,31 +43,35 @@ export default function NegocioPlantillaTab({
         />
       </section>
 
-      <section className="profab-card p-4 sm:p-6 space-y-4">
-        <h3 className="text-base font-bold text-[#131025]">Personalización rápida</h3>
+      <section className="profab-card p-3 sm:p-6 space-y-3 sm:space-y-4">
+        <h3 className="text-sm sm:text-base font-bold text-[#131025]">Personalización rápida</h3>
 
-        <div className="grid sm:grid-cols-2 gap-5">
+        <div className="grid sm:grid-cols-2 gap-3 sm:gap-5">
           <div>
-            <p className="text-xs font-bold text-slate-600 mb-2.5">Color de acento</p>
-            <div className="flex flex-wrap gap-2">
+            <p className="text-xs font-bold text-slate-600 mb-2.5">
+              Color de acento:{' '}
+              <span className="text-violet-900">
+                {COLOR_PRESETS.find((p) => p.value === form.colorPrimario)?.label || 'Nativo'}
+              </span>
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5">
               {COLOR_PRESETS.map((preset) => {
                 const active = form.colorPrimario === preset.value
                 return (
                   <button
                     key={preset.label}
                     type="button"
+                    title={preset.label}
+                    aria-label={`Color ${preset.label}`}
                     onClick={() => patchForm((prev) => ({ ...prev, colorPrimario: preset.value }))}
-                    className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-bold border transition cursor-pointer ${
+                    className={`color-swatch-circle w-8 h-8 flex items-center justify-center border-2 transition cursor-pointer ${
                       active
-                        ? 'border-violet-700 bg-violet-50 text-violet-950'
-                        : 'border-violet-200/80 bg-white text-slate-700 hover:bg-violet-50/50'
+                        ? 'border-violet-700 scale-110 ring-2 ring-violet-500/30'
+                        : 'border-black/15 hover:scale-105'
                     }`}
+                    style={{ backgroundColor: preset.hex }}
                   >
-                    <span
-                      className="w-3.5 h-3.5 border border-black/15 shrink-0"
-                      style={{ backgroundColor: preset.hex }}
-                    />
-                    {preset.label}
+                    {active && <span className="color-swatch-circle w-2.5 h-2.5 bg-white shadow-xs" />}
                   </button>
                 )
               })}

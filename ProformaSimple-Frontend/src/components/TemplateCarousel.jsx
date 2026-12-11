@@ -3,17 +3,18 @@ import { Check, ChevronLeft, ChevronRight, Crown, Eye, Lock, Sparkles } from 'lu
 import { PDF_TEMPLATES } from '../services/pdf/registry.js'
 import { plantillasApi } from '../services/profabApi.js'
 
-function TemplateMiniPreview({ templateId, negocio, colorOverride }) {
+function TemplateMiniPreview({ templateId, negocio, colorOverride, compact = false }) {
   const accent = colorOverride || negocio?.colorPrimario || '#1f2937'
   const nombre = negocio?.nombre || 'Mi Negocio'
   const razon = negocio?.razonSocial || 'MI EMPRESA S.R.L.'
   const cedula = negocio?.cedulaJuridica || '3-101-000000'
   const vendedor = negocio?.vendedorDefecto || 'VENTAS'
   const logoUrl = negocio?.logoUrl || ''
+  const previewAspect = compact ? 'aspect-[210/228]' : 'aspect-[210/250]'
 
   if (templateId === 'clasica_corporativa') {
     return (
-      <div className="w-full aspect-[210/250] bg-white border border-slate-200 p-2.5 text-[6px] leading-tight text-slate-800 flex flex-col justify-between select-none overflow-hidden shadow-inner">
+      <div className={`w-full ${previewAspect} bg-white border border-slate-200 p-2 text-[6px] leading-tight text-slate-800 flex flex-col justify-between select-none overflow-hidden shadow-inner`}>
         <div className="space-y-1.5">
           {/* Encabezado 3 columnas */}
           <div className="grid grid-cols-12 gap-1 items-start">
@@ -138,7 +139,7 @@ function TemplateMiniPreview({ templateId, negocio, colorOverride }) {
 
   if (templateId === 'proforma_comercial') {
     return (
-      <div className="w-full aspect-[210/250] bg-white border border-slate-200 p-2.5 text-[6px] leading-tight text-slate-800 flex flex-col justify-between select-none overflow-hidden shadow-inner">
+      <div className={`w-full ${previewAspect} bg-white border border-slate-200 p-2 text-[6px] leading-tight text-slate-800 flex flex-col justify-between select-none overflow-hidden shadow-inner`}>
         <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-1">
             <div className="w-10 h-7 bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden p-0.5">
@@ -226,7 +227,7 @@ function TemplateMiniPreview({ templateId, negocio, colorOverride }) {
 
   // Default: moderna_profab
   return (
-    <div className="w-full aspect-[210/250] bg-white border border-slate-200 p-2.5 text-[6px] leading-tight text-slate-800 flex flex-col justify-between select-none overflow-hidden shadow-inner">
+    <div className={`w-full ${previewAspect} bg-white border border-slate-200 p-2 text-[6px] leading-tight text-slate-800 flex flex-col justify-between select-none overflow-hidden shadow-inner`}>
       <div className="space-y-1.5">
         <div className="flex items-center gap-2 pb-1 border-b-2" style={{ borderColor: accent }}>
           <div className="w-10 h-7 bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden p-0.5 shrink-0">
@@ -393,34 +394,36 @@ export default function TemplateCarousel({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">
-          Desliza para comparar estilos. Toca una tarjeta para dejarla como tu plantilla fija.
-        </p>
-        <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => scrollTrack(-1)}
-            aria-label="Plantilla anterior"
-            className="p-2 border border-violet-200 bg-white text-violet-900 hover:bg-violet-50 transition cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollTrack(1)}
-            aria-label="Siguiente plantilla"
-            className="p-2 border border-violet-200 bg-white text-violet-900 hover:bg-violet-50 transition cursor-pointer"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+    <div className={compact ? 'space-y-2' : 'space-y-3'}>
+      {!compact && (
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-slate-500">
+            Desliza para comparar estilos. Toca una tarjeta para dejarla como tu plantilla fija.
+          </p>
+          <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => scrollTrack(-1)}
+              aria-label="Plantilla anterior"
+              className="p-2 border border-violet-200 bg-white text-violet-900 hover:bg-violet-50 transition cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollTrack(1)}
+              aria-label="Siguiente plantilla"
+              className="p-2 border border-violet-200 bg-white text-violet-900 hover:bg-violet-50 transition cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div
         ref={trackRef}
-        className="flex gap-3.5 overflow-x-auto pb-2 -mx-1 px-1 snap-x snap-mandatory scroll-smooth no-scrollbar"
+        className={`flex ${compact ? 'gap-2.5 pb-1' : 'gap-3.5 pb-2'} overflow-x-auto -mx-1 px-1 snap-x snap-mandatory scroll-smooth no-scrollbar`}
       >
         {templates.map((tpl, idx) => {
           const selected = value === tpl.codigo
@@ -445,9 +448,9 @@ export default function TemplateCarousel({
               }}
               className={`snap-center shrink-0 ${
                 compact
-                  ? 'w-[78vw] max-w-[265px] sm:w-[255px]'
-                  : 'w-[82vw] max-w-[290px] sm:w-[280px]'
-              } flex flex-col justify-between border-2 p-3.5 text-left transition ${
+                  ? 'w-[66vw] max-w-[228px] sm:w-[240px] p-2.5'
+                  : 'w-[76vw] max-w-[265px] sm:w-[270px] p-3'
+              } flex flex-col justify-between border-2 text-left transition ${
                 locked
                   ? 'border-slate-200 bg-slate-50/70 opacity-85 cursor-not-allowed'
                   : selected
@@ -491,18 +494,21 @@ export default function TemplateCarousel({
                     templateId={tpl.codigo}
                     negocio={negocio}
                     colorOverride={colorOverride}
+                    compact={compact}
                   />
                 </div>
 
-                <p className="text-[11px] text-slate-600 leading-snug">{tpl.descripcion}</p>
+                {!compact && (
+                  <p className="text-[11px] text-slate-600 leading-snug">{tpl.descripcion}</p>
+                )}
               </div>
 
-              <div className="pt-2.5 mt-2.5 border-t border-violet-100 flex items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-1">
-                  {tpl.etiquetas.slice(0, 2).map((tag) => (
+              <div className={`${compact ? 'pt-1.5 mt-1.5' : 'pt-2 mt-2'} border-t border-violet-100 flex items-center justify-between gap-1.5`}>
+                <div className="flex flex-wrap gap-1 min-w-0">
+                  {tpl.etiquetas.slice(0, compact ? 1 : 2).map((tag) => (
                     <span
                       key={tag}
-                      className="text-[10px] font-semibold bg-violet-100/80 text-violet-900 px-2 py-0.5"
+                      className="text-[10px] font-semibold bg-violet-100/80 text-violet-900 px-1.5 py-0.5 truncate"
                     >
                       {tag}
                     </span>
@@ -515,10 +521,12 @@ export default function TemplateCarousel({
                       e.stopPropagation()
                       onPreviewPdf(tpl.codigo)
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-violet-100/70 hover:bg-violet-200/70 text-[11px] font-bold text-violet-900 cursor-pointer shrink-0 transition"
+                    className={`inline-flex items-center gap-1 ${
+                      compact ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'
+                    } bg-violet-700 hover:bg-violet-800 font-bold text-white cursor-pointer shrink-0 transition`}
                   >
-                    <Eye className="w-3.5 h-3.5" />
-                    Ver PDF
+                    <Eye className="w-3 h-3" />
+                    {compact ? 'Ver PDF' : 'Ver PDF real'}
                   </button>
                 )}
               </div>

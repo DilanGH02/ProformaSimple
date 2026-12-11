@@ -409,7 +409,7 @@ export default function CrearCotizacionPage() {
   }
 
   return (
-    <div className="profab-quote space-y-5">
+    <div className="profab-quote space-y-3 md:space-y-5">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       <PdfPreviewDialog
@@ -419,13 +419,13 @@ export default function CrearCotizacionPage() {
         onClose={() => setPreviewUrl('')}
       />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 sm:w-12 sm:h-12 bg-violet-100 text-[#65218d] flex items-center justify-center shrink-0">
-            <FilePlus2 aria-hidden="true" className="h-6 w-6" />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 bg-violet-100 text-[#65218d] flex items-center justify-center shrink-0">
+            <FilePlus2 aria-hidden="true" className="h-5 w-5 sm:h-6 sm:w-6" />
           </div>
-          <div>
-            <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-[#131025]">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-3xl font-extrabold tracking-tight text-[#131025] truncate">
               {isEditing
                 ? `Editar ${siguienteLabel}`
                 : terminoDocumento === 'PRESUPUESTO'
@@ -434,7 +434,7 @@ export default function CrearCotizacionPage() {
                     ? 'Nueva cotización'
                     : 'Nueva proforma'}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <p className="text-[11px] sm:text-sm text-slate-500 mt-0.5 truncate">
               {isEditing
                 ? 'Modifica los datos o líneas y guarda los cambios en el documento'
                 : 'Completa cliente y líneas para generar el PDF en segundos'}
@@ -477,7 +477,7 @@ export default function CrearCotizacionPage() {
         </div>
       )}
 
-      <div className="quote-grid grid gap-4 sm:gap-5 items-start">
+      <div className="quote-grid grid gap-3 sm:gap-5 items-start">
         <div className="profab-card min-w-0 divide-y divide-violet-100 overflow-hidden">
           <QuoteClienteSection
             terminoDocumento={terminoDocumento}

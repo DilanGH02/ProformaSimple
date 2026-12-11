@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   CheckCircle2,
+  Eye,
+  EyeOff,
   FileText,
   Send,
   Wallet,
@@ -14,6 +16,8 @@ import {
 import { useAuth } from '../hooks/useAuth.js'
 import { useTheme } from '../hooks/useTheme.js'
 
+const MIN_PASSWORD_LENGTH = 8
+
 export default function AuthPage() {
   const { login, register } = useAuth()
   const { isDark, toggleTheme } = useTheme()
@@ -22,13 +26,41 @@ export default function AuthPage() {
   const [mode, setMode] = useState('login')
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
+  const [confirmarContrasena, setConfirmarContrasena] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [nombreNegocio, setNombreNegocio] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
+  const switchMode = (nextMode) => {
+    setMode(nextMode)
+    setError('')
+    setConfirmarContrasena('')
+    setShowPassword(false)
+    setShowConfirmPassword(false)
+  }
+
+  const passwordsMatch =
+    confirmarContrasena.length > 0 && contrasena === confirmarContrasena
+  const passwordsMismatch =
+    confirmarContrasena.length > 0 && contrasena !== confirmarContrasena
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+
+    if (mode === 'register') {
+      if (contrasena.length < MIN_PASSWORD_LENGTH) {
+        setError(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`)
+        return
+      }
+      if (contrasena !== confirmarContrasena) {
+        setError('Las contraseñas no coinciden. Verifica que ambas sean iguales.')
+        return
+      }
+    }
+
     setSubmitting(true)
     try {
       const data =
@@ -48,36 +80,20 @@ export default function AuthPage() {
     }
   }
 
-  const handleDemoLogin = async (demoEmail) => {
-    setError('')
-    setSubmitting(true)
-    try {
-      const data = await login(demoEmail, 'Demo1234!')
-      navigate(data?.usuario?.onboardingCompleto ? '/' : '/onboarding', {
-        replace: true,
-      })
-    } catch (err) {
-      setError(
-        err.message ||
-          'No se pudo iniciar con el usuario demo. Asegúrate de ejecutar npm run db:setup en el backend.',
-      )
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
   return (
     <div className="min-h-screen profab-canvas grid lg:grid-cols-12 relative">
+      {/* Botón de tema en escritorio */}
       <button
         type="button"
         onClick={toggleTheme}
         title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
         aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-        className="fixed top-4 right-4 z-30 inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-violet-200 text-violet-900 hover:bg-violet-50 text-xs font-bold shadow-xs transition cursor-pointer"
+        className="hidden lg:inline-flex fixed top-4 right-4 z-30 items-center gap-1.5 px-3 py-2 bg-white border border-violet-200 text-violet-900 hover:bg-violet-50 text-xs font-bold shadow-xs transition cursor-pointer"
       >
         {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        <span className="hidden sm:inline">{isDark ? 'Modo claro' : 'Modo oscuro'}</span>
+        <span>{isDark ? 'Modo claro' : 'Modo oscuro'}</span>
       </button>
+
       {/* Panel izquierdo púrpura elegante (Desktop) */}
       <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 bg-gradient-to-br from-[#240B4C] via-[#3B1278] to-[#4C1D95] text-white p-12 xl:p-16 flex-col justify-between relative overflow-hidden">
         <div
@@ -104,7 +120,7 @@ export default function AuthPage() {
         </div>
 
         <div className="relative z-10 max-w-xl space-y-8 my-auto">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-violet-100">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-white/10 border border-white/15 text-xs font-semibold text-violet-100">
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             Hecho para técnicos y talleres independientes
           </div>
@@ -120,21 +136,21 @@ export default function AuthPage() {
           </p>
 
           <div className="grid sm:grid-cols-3 gap-4 pt-2">
-            <div className="rounded-2xl bg-white/10 backdrop-blur-xs border border-white/15 p-4 space-y-2">
+            <div className="bg-white/10 backdrop-blur-xs border border-white/15 p-4 space-y-2">
               <FileText className="w-5 h-5 text-violet-200" />
               <p className="text-sm font-bold">PDF instantáneo</p>
               <p className="text-xs text-violet-200/80 leading-relaxed">
                 Proforma, estado de cuenta y recibo con sello PAGADO automático.
               </p>
             </div>
-            <div className="rounded-2xl bg-white/10 backdrop-blur-xs border border-white/15 p-4 space-y-2">
+            <div className="bg-white/10 backdrop-blur-xs border border-white/15 p-4 space-y-2">
               <Send className="w-5 h-5 text-emerald-300" />
               <p className="text-sm font-bold">Envío por WhatsApp</p>
               <p className="text-xs text-violet-200/80 leading-relaxed">
                 Un toque para compartir el PDF directo al WhatsApp de tu cliente.
               </p>
             </div>
-            <div className="rounded-2xl bg-white/10 backdrop-blur-xs border border-white/15 p-4 space-y-2">
+            <div className="bg-white/10 backdrop-blur-xs border border-white/15 p-4 space-y-2">
               <Wallet className="w-5 h-5 text-amber-300" />
               <p className="text-sm font-bold">Tarjeta de saldos</p>
               <p className="text-xs text-violet-200/80 leading-relaxed">
@@ -155,22 +171,34 @@ export default function AuthPage() {
       </div>
 
       {/* Panel derecho: Formulario */}
-      <div className="lg:col-span-6 xl:col-span-5 flex flex-col justify-center px-5 py-8 sm:px-10 md:px-14">
-        <div className="w-full max-w-md mx-auto profab-card rounded-3xl p-6 sm:p-8 space-y-6">
-          {/* Marca en móvil */}
-          <div className="lg:hidden flex items-center gap-3">
-            <img src="/salcot-icon.svg" alt="Salcot" className="w-10 h-10 shadow-sm" />
-            <div>
-              <h1 className="text-2xl tracking-tight leading-none">
-                <strong className="font-extrabold text-[#2E1065]">Sal</strong>
-                <span className="font-semibold text-emerald-600">cot</span>
-              </h1>
-              <p className="text-xs text-slate-500">Saldos y Cotizaciones</p>
+      <div className="lg:col-span-6 xl:col-span-5 flex flex-col justify-center px-4 py-6 sm:px-10 md:px-14">
+        <div className="w-full max-w-md mx-auto profab-card p-6 sm:p-8 space-y-6">
+          {/* Marca + toggle de tema en móvil (nunca se recorta) */}
+          <div className="lg:hidden flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src="/salcot-icon.svg" alt="Salcot" className="w-10 h-10 shadow-sm shrink-0" />
+              <div className="min-w-0">
+                <h1 className="text-2xl tracking-tight leading-none">
+                  <strong className="font-extrabold text-[#2E1065]">Sal</strong>
+                  <span className="font-semibold text-emerald-600">cot</span>
+                </h1>
+                <p className="text-xs text-slate-500 truncate">Saldos y Cotizaciones</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 bg-violet-50 border border-violet-200 text-violet-900 hover:bg-violet-100 text-xs font-bold shrink-0 cursor-pointer transition"
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              <span className="hidden xs:inline">{isDark ? 'Claro' : 'Oscuro'}</span>
+            </button>
           </div>
 
           <div className="flex items-start gap-3">
-            <span className="w-1.5 h-11 rounded-full bg-violet-700 shrink-0 mt-0.5" />
+            <span className="w-1.5 h-11 bg-violet-700 shrink-0 mt-0.5" />
             <div>
               <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
                 {mode === 'login' ? 'Bienvenido de vuelta' : 'Crea tu cuenta gratis'}
@@ -184,14 +212,11 @@ export default function AuthPage() {
           </div>
 
           {/* Selector Login / Registro */}
-          <div className="grid grid-cols-2 p-1 rounded-2xl bg-violet-100/70">
+          <div className="grid grid-cols-2 p-1 bg-violet-100/70">
             <button
               type="button"
-              onClick={() => {
-                setMode('login')
-                setError('')
-              }}
-              className={`py-2.5 text-sm font-bold rounded-xl transition cursor-pointer ${
+              onClick={() => switchMode('login')}
+              className={`py-2.5 text-sm font-bold transition cursor-pointer ${
                 mode === 'login'
                   ? 'bg-white text-violet-900 shadow-xs'
                   : 'text-slate-600 hover:text-violet-900'
@@ -201,11 +226,8 @@ export default function AuthPage() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setMode('register')
-                setError('')
-              }}
-              className={`py-2.5 text-sm font-bold rounded-xl transition cursor-pointer ${
+              onClick={() => switchMode('register')}
+              className={`py-2.5 text-sm font-bold transition cursor-pointer ${
                 mode === 'register'
                   ? 'bg-white text-violet-900 shadow-xs'
                   : 'text-slate-600 hover:text-violet-900'
@@ -216,7 +238,7 @@ export default function AuthPage() {
           </div>
 
           {error && (
-            <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 font-medium">
+            <div className="bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 font-medium">
               {error}
             </div>
           )}
@@ -232,7 +254,7 @@ export default function AuthPage() {
                   value={nombreNegocio}
                   onChange={(e) => setNombreNegocio(e.target.value)}
                   placeholder="Ej. Taller Frío Express"
-                  className="w-full px-4 py-3 rounded-xl bg-white border border-violet-200/80 text-sm focus:outline-none focus:ring-2 focus:ring-violet-600/20 focus:border-violet-600 transition"
+                  className="w-full px-4 py-3 bg-white border border-violet-200/80 text-sm focus:outline-none focus:ring-2 focus:ring-violet-600/20 focus:border-violet-600 transition"
                 />
               </div>
             )}
@@ -248,7 +270,7 @@ export default function AuthPage() {
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
                 placeholder="tecnico@ejemplo.com"
-                className="w-full px-4 py-3 rounded-xl bg-white border border-violet-200/80 text-sm focus:outline-none focus:ring-2 focus:ring-violet-600/20 focus:border-violet-600 transition"
+                className="w-full px-4 py-3 bg-white border border-violet-200/80 text-sm focus:outline-none focus:ring-2 focus:ring-violet-600/20 focus:border-violet-600 transition"
               />
             </div>
 
@@ -256,22 +278,107 @@ export default function AuthPage() {
               <label className="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">
                 Contraseña
               </label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                value={contrasena}
-                onChange={(e) => setContrasena(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
-                className="w-full px-4 py-3 rounded-xl bg-white border border-violet-200/80 text-sm focus:outline-none focus:ring-2 focus:ring-violet-600/20 focus:border-violet-600 transition"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={mode === 'register' ? MIN_PASSWORD_LENGTH : 1}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  value={contrasena}
+                  onChange={(e) => setContrasena(e.target.value)}
+                  placeholder={
+                    mode === 'register'
+                      ? `Mínimo ${MIN_PASSWORD_LENGTH} caracteres`
+                      : 'Ingresa tu contraseña'
+                  }
+                  className="w-full px-4 py-3 pr-11 bg-white border border-violet-200/80 text-sm focus:outline-none focus:ring-2 focus:ring-violet-600/20 focus:border-violet-600 transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                  title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-violet-800 cursor-pointer transition"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+              {mode === 'register' && contrasena.length > 0 && (
+                <p
+                  className={`mt-1.5 text-xs font-semibold ${
+                    contrasena.length >= MIN_PASSWORD_LENGTH
+                      ? 'text-emerald-700'
+                      : 'text-amber-700'
+                  }`}
+                >
+                  {contrasena.length >= MIN_PASSWORD_LENGTH
+                    ? `✓ Cumple con el mínimo de ${MIN_PASSWORD_LENGTH} caracteres`
+                    : `Te faltan ${MIN_PASSWORD_LENGTH - contrasena.length} caracteres (mínimo ${MIN_PASSWORD_LENGTH})`}
+                </p>
+              )}
             </div>
+
+            {mode === 'register' && (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">
+                  Confirmar contraseña
+                </label>
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    required
+                    minLength={MIN_PASSWORD_LENGTH}
+                    autoComplete="new-password"
+                    value={confirmarContrasena}
+                    onChange={(e) => setConfirmarContrasena(e.target.value)}
+                    placeholder="Repite tu contraseña"
+                    className={`w-full px-4 py-3 pr-11 bg-white border text-sm focus:outline-none focus:ring-2 transition ${
+                      passwordsMismatch
+                        ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
+                        : passwordsMatch
+                          ? 'border-emerald-400 focus:ring-emerald-500/20 focus:border-emerald-500'
+                          : 'border-violet-200/80 focus:ring-violet-600/20 focus:border-violet-600'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={
+                      showConfirmPassword
+                        ? 'Ocultar confirmación de contraseña'
+                        : 'Ver confirmación de contraseña'
+                    }
+                    title={showConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-violet-800 cursor-pointer transition"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+                {passwordsMismatch && (
+                  <p className="mt-1.5 text-xs font-semibold text-rose-700">
+                    Las contraseñas no coinciden.
+                  </p>
+                )}
+                {passwordsMatch && (
+                  <p className="mt-1.5 text-xs font-semibold text-emerald-700">
+                    ✓ Las contraseñas coinciden
+                  </p>
+                )}
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl profab-btn-primary disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-5 profab-btn-primary disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -285,33 +392,6 @@ export default function AuthPage() {
               )}
             </button>
           </form>
-
-          {/* Acceso rápido a cuentas de prueba */}
-          <div className="pt-4 border-t border-violet-100 space-y-2.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Probar con cuentas demo
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleDemoLogin('demo@profab.app')}
-                className="text-left p-3 rounded-xl bg-violet-50/70 hover:bg-violet-100/80 border border-violet-200/70 transition cursor-pointer"
-              >
-                <p className="text-xs font-bold text-violet-950">Taller Frío Express</p>
-                <p className="text-[11px] text-violet-700/80 mt-0.5">Plan Gratis • CRC ₡</p>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleDemoLogin('pro@profab.app')}
-                className="text-left p-3 rounded-xl bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200/70 transition cursor-pointer"
-              >
-                <p className="text-xs font-bold text-emerald-950">Electricidad Solís</p>
-                <p className="text-[11px] text-emerald-700/80 mt-0.5">Plan Pro • USD $</p>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>

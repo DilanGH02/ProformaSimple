@@ -196,7 +196,7 @@ export default function CotizacionDetallePage() {
   const puedeAbonar = cotizacion.estado === 'APROBADA' && cotizacion.saldoPendiente > 0
 
   return (
-    <div className="profab-detail space-y-5">
+    <div className="profab-detail space-y-3.5 md:space-y-5">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       <div className="flex items-center justify-between gap-3">
@@ -228,8 +228,8 @@ export default function CotizacionDetallePage() {
         </div>
       </div>
 
-      <section className="space-y-5" aria-labelledby="quotation-title">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <section className="space-y-3.5 md:space-y-5" aria-labelledby="quotation-title">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 md:gap-4">
           <div className="flex min-w-0 items-start gap-3">
             <span
               aria-hidden="true"
@@ -297,7 +297,7 @@ export default function CotizacionDetallePage() {
         />
       </section>
 
-      <div className="grid lg:grid-cols-12 gap-4 items-start">
+      <div className="grid lg:grid-cols-12 gap-3 md:gap-4 items-start">
         <DetalleAbonosPanel
           cotizacion={cotizacion}
           esSaldoActivo={esSaldoActivo}

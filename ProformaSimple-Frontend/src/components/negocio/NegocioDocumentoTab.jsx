@@ -15,9 +15,9 @@ export default function NegocioDocumentoTab({
   onGoToTemplates,
 }) {
   return (
-    <div className="business-grid grid items-start gap-4">
-      <div className="space-y-4 min-w-0">
-        <section className="profab-card p-4 sm:p-6 space-y-4">
+    <div className="business-grid grid items-start gap-3 sm:gap-4">
+      <div className="space-y-3 sm:space-y-4 min-w-0">
+        <section className="profab-card p-3 sm:p-6 space-y-3 sm:space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="business-heading">
@@ -55,7 +55,7 @@ export default function NegocioDocumentoTab({
               }
 
               return (
-                <div key={field.key} className="p-3.5 space-y-2.5 bg-white">
+                <div key={field.key} className="p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 bg-white">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-slate-900">{field.label}</p>
@@ -101,8 +101,8 @@ export default function NegocioDocumentoTab({
         </section>
       </div>
 
-      <div className="space-y-4 min-w-0">
-        <section className="profab-card p-4 sm:p-6 space-y-4">
+      <div className="space-y-3 sm:space-y-4 min-w-0">
+        <section className="profab-card p-3 sm:p-6 space-y-3 sm:space-y-4">
           <h2 className="business-heading">
             <FileText aria-hidden="true" />
             Numeración y vigencia
@@ -131,12 +131,12 @@ export default function NegocioDocumentoTab({
           </div>
         </section>
 
-        <section className="profab-card p-4 sm:p-6 space-y-4">
+        <section className="profab-card p-3 sm:p-6 space-y-3 sm:space-y-4">
           <h2 className="business-heading">
             <Coins aria-hidden="true" />
             Impuesto por defecto
           </h2>
-          <div className="flex items-center justify-between gap-3 p-3.5 border border-violet-200/80 bg-violet-50/40">
+          <div className="flex items-center justify-between gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 border border-violet-200/80 bg-violet-50/40">
             <span className="text-sm font-semibold text-slate-700">
               Aplicar impuesto automáticamente
             </span>

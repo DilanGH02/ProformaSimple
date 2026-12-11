@@ -4,6 +4,14 @@ import { todayIsoDate } from '../../common/utils/money.util';
 import { CambiarPlanDto } from './dto/suscripcion.dto';
 import { SuscripcionEntity } from './entity/suscripcion.entity';
 
+/**
+ * Modo pruebas / acceso abierto temporal:
+ * Cuando está en `true`, todas las cuentas (nuevas y existentes) disfrutan de
+ * acceso completo tipo PRO sin tope mensual. Al pasar a `false` vuelven las
+ * reglas normales de Plan GRATIS (5 docs/mes) vs PRO.
+ */
+export const BETA_FULL_ACCESS_ENABLED = true;
+
 export interface EstadoSuscripcion {
   id: number | null;
   plan: 'GRATIS' | 'PRO';
@@ -32,12 +40,12 @@ export class SuscripcionesService {
       suscripcion = await repo.save(
         repo.create({
           usuarioId,
-          plan: 'GRATIS',
-          limiteDocumentosMes: 5,
+          plan: BETA_FULL_ACCESS_ENABLED ? 'PRO' : 'GRATIS',
+          limiteDocumentosMes: BETA_FULL_ACCESS_ENABLED ? null : 5,
           fechaInicio: todayIsoDate(),
           fechaFin: null,
           estado: 'ACTIVA',
-          referenciaPago: null,
+          referenciaPago: BETA_FULL_ACCESS_ENABLED ? 'BETA-ACCESO-TOTAL' : null,
           createdBy: usuarioId,
           modifiedBy: usuarioId,
           isActive: 1,
@@ -55,7 +63,8 @@ export class SuscripcionesService {
     );
     const documentosUsadosMes = Number(usoRow?.total ?? 0);
 
-    const plan = suscripcion.plan === 'PRO' ? 'PRO' : 'GRATIS';
+    const plan =
+      BETA_FULL_ACCESS_ENABLED || suscripcion.plan === 'PRO' ? 'PRO' : 'GRATIS';
     const limite =
       plan === 'PRO'
         ? null

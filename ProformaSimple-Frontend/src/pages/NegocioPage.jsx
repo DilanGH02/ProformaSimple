@@ -233,7 +233,7 @@ export default function NegocioPage() {
   const templateFields = getSupportedFieldsForTemplate(form.plantillaPdf)
 
   return (
-    <div className="profab-business space-y-4 sm:space-y-5 pb-20 md:pb-4">
+    <div className="profab-business space-y-3.5 md:space-y-5 pt-14 md:pt-0 pb-20 md:pb-4">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       <PdfPreviewDialog
@@ -245,8 +245,8 @@ export default function NegocioPage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 sm:w-12 sm:h-12 bg-violet-100 text-[#65218d] flex items-center justify-center shrink-0">
-            <Store aria-hidden="true" className="h-6 w-6" />
+          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-violet-100 text-[#65218d] flex items-center justify-center shrink-0">
+            <Store aria-hidden="true" className="h-5 w-5 sm:h-6 sm:w-6" />
           </div>
           <div className="min-w-0">
             <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-[#131025] truncate">
@@ -280,12 +280,13 @@ export default function NegocioPage() {
         </div>
       </div>
 
+      {/* En móvil (< md) queda fijo arriba debajo del topbar para estar SIEMPRE visible al hacer scroll; en PC (>= md) va debajo del título */}
       <div
         role="tablist"
         aria-label="Secciones de configuración"
-        className="sticky top-14 md:static z-30 -mx-4 px-4 sm:mx-0 sm:px-0 py-2 bg-[#f5f3fa]/95 backdrop-blur-sm md:bg-transparent md:py-0"
+        className="fixed top-14 inset-x-0 z-30 md:static md:inset-auto bg-white md:bg-transparent border-b border-violet-200 md:border-b-0"
       >
-        <div className="grid grid-cols-4 gap-1 p-1 bg-white border border-violet-200/90">
+        <div className="grid grid-cols-4 gap-0 md:gap-1 p-0 md:p-1 bg-white md:border md:border-violet-200/90">
           {CONFIG_TABS.map(({ id, label, icon }) => {
             const active = activeTab === id
             return (
@@ -295,7 +296,7 @@ export default function NegocioPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(id)}
-                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 text-[11px] sm:text-sm font-bold transition cursor-pointer ${
+                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-1.5 sm:px-2 text-[11px] sm:text-sm font-bold transition cursor-pointer ${
                   active
                     ? 'bg-gradient-to-br from-[#6d28d9] to-[#4c1d95] text-white'
                     : 'text-slate-600 hover:bg-violet-50 hover:text-violet-900'
@@ -309,7 +310,7 @@ export default function NegocioPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-4">
+      <form onSubmit={handleSave} className="space-y-3 md:space-y-4">
         {activeTab === 'negocio' && (
           <NegocioInfoTab
             form={form}
@@ -348,12 +349,13 @@ export default function NegocioPage() {
         )}
       </form>
 
-      <div className="md:hidden fixed bottom-[64px] inset-x-0 z-30 px-3 pb-2 pointer-events-none">
-        <div className="max-w-md mx-auto flex items-center gap-2 p-2 bg-white/95 backdrop-blur border border-violet-300 shadow-lg pointer-events-auto">
+      {/* Barra de guardado móvil acoplada de borde a borde justo sobre el nav inferior */}
+      <div className="md:hidden fixed bottom-[calc(3.6rem+max(0.65rem,env(safe-area-inset-bottom)))] inset-x-0 z-30 bg-white border-t border-violet-200 px-3 py-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => handlePreviewTemplate(form.plantillaPdf)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 bg-violet-50 text-violet-900 border border-violet-300 text-xs font-bold shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-violet-50 text-violet-900 border border-violet-300 text-xs font-bold shrink-0 cursor-pointer"
             aria-label="Ver PDF de ejemplo"
           >
             <Eye className="w-4 h-4" />
@@ -363,7 +365,7 @@ export default function NegocioPage() {
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 profab-btn-primary disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
+            className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 profab-btn-primary disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />

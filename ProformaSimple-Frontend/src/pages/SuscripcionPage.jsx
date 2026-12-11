@@ -34,14 +34,14 @@ export default function SuscripcionPage() {
   const pctUso = esPro ? 100 : Math.min(100, Math.round((usados / limite) * 100))
 
   return (
-    <div className="mx-auto max-w-xl space-y-5">
+    <div className="mx-auto max-w-xl space-y-3.5 md:space-y-5">
       <Toast toast={toast} onClose={() => setToast(null)} />
       <div className="flex items-center gap-3">
-        <Crown aria-hidden="true" className="h-8 w-8 shrink-0 text-[#65218d]" />
-        <h1 className="text-3xl font-bold tracking-tight text-[#131025]">Suscripción</h1>
+        <Crown aria-hidden="true" className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 text-[#65218d]" />
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#131025]">Suscripción</h1>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3 md:space-y-4">
         <div className="profab-card p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">

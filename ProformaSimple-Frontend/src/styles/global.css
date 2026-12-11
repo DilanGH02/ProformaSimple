@@ -13,6 +13,29 @@
     border-radius: 0 !important;
   }
 
+  /* Única excepción circular: selectores de color (circulitos) */
+  .color-swatch-circle {
+    border-radius: 9999px !important;
+  }
+
+  /* Bordes redondeados selectivos solo dentro del Onboarding */
+  .onboarding-page .ob-card,
+  .onboarding-page .profab-card {
+    border-radius: 1rem !important;
+  }
+
+  .onboarding-page .ob-step,
+  .onboarding-page .ob-control,
+  .onboarding-page main input,
+  .onboarding-page main textarea,
+  .onboarding-page main button:not(.color-swatch-circle):not([aria-label^='Seleccionar plantilla']):not([aria-pressed]) {
+    border-radius: 0.625rem !important;
+  }
+
+  .onboarding-page .ob-badge {
+    border-radius: 9999px !important;
+  }
+
   body {
     margin: 0;
     background-color: #f5f3fa;
@@ -378,12 +401,30 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Ergonomía táctil móvil: evitar auto-zoom de iOS y dar blancos cómodos >= 44px */
+/* Escala compacta global en móvil: menos scroll, más contenido visible en pantalla */
 @media (max-width: 47.99rem) {
+  html {
+    font-size: 13.5px;
+  }
+
+  .history-metric {
+    padding: 0.7rem 0.8rem;
+  }
+
+  .history-metric-icon {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+
+  .quote-total-row {
+    padding-block: 0.3rem;
+  }
+
   .business-field,
   .quote-number {
-    font-size: 16px;
-    min-height: 2.75rem;
+    font-size: 0.95rem;
+    min-height: 2.25rem;
+    padding: 0.45rem 0.7rem;
   }
 
   .profab-business input[type="text"],
@@ -398,7 +439,7 @@
   .profab-quote input[type="number"],
   .profab-quote select,
   .profab-quote textarea {
-    font-size: 16px;
+    font-size: 0.95rem;
   }
 }
 
@@ -575,7 +616,8 @@
   background-color: #0f2920 !important;
 }
 
-:root[data-theme='dark'] .bg-amber-50 {
+:root[data-theme='dark'] .bg-amber-50,
+:root[data-theme='dark'] .bg-amber-100\/80 {
   background-color: #2b200d !important;
 }
 
@@ -659,4 +701,86 @@
 
 :root[data-theme='dark'] ::-webkit-scrollbar-thumb {
   background: #372b59;
+}
+
+/* ============================================================================
+   ANIMACIONES DEL WIZARD DE ONBOARDING (desvanecimiento + desenfoque + barrido)
+   ============================================================================ */
+@keyframes wizardFadeOutNext {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateX(-28px) scale(0.97);
+  }
+}
+
+@keyframes wizardFadeOutPrev {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateX(28px) scale(0.97);
+  }
+}
+
+@keyframes wizardFadeInNext {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateX(36px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes wizardFadeInPrev {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateX(-36px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(0) scale(1);
+  }
+}
+
+.wizard-exit-next {
+  animation: wizardFadeOutNext 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.wizard-exit-prev {
+  animation: wizardFadeOutPrev 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.wizard-enter-next {
+  animation: wizardFadeInNext 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.wizard-enter-prev {
+  animation: wizardFadeInPrev 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard-exit-next,
+  .wizard-exit-prev,
+  .wizard-enter-next,
+  .wizard-enter-prev {
+    animation: none;
+  }
 }

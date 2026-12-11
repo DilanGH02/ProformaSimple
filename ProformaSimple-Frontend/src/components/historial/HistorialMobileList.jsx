@@ -14,7 +14,7 @@ export default function HistorialMobileList({
   const navigate = useNavigate()
 
   return (
-    <div className="grid gap-3 md:hidden">
+    <div className="grid gap-2.5 md:hidden">
       {items.map((cot) => {
         const esSaldoReal = cot.estado === 'APROBADA' || cot.estado === 'PAGADA'
         const pct =
@@ -26,7 +26,7 @@ export default function HistorialMobileList({
           <div
             key={cot.id}
             onClick={() => navigate(`/cotizaciones/${cot.id}`)}
-            className="profab-card p-4 flex flex-col justify-between gap-3 cursor-pointer hover:border-violet-400 transition"
+            className="profab-card px-3.5 py-3.5 flex flex-col justify-between gap-2.5 cursor-pointer hover:border-violet-400 transition"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">

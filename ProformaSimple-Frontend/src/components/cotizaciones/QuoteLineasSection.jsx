@@ -14,9 +14,9 @@ export default function QuoteLineasSection({
   setNotasGarantia,
 }) {
   return (
-    <section className="p-4 sm:p-5 space-y-3">
+    <section className="p-3 sm:p-5 space-y-2.5 sm:space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-[#131025]">Líneas de la cotización</h2>
+        <h2 className="text-base sm:text-xl font-bold text-[#131025]">Líneas de la cotización</h2>
         <span className="text-xs font-semibold text-violet-600">
           {items.length} {items.length === 1 ? 'línea' : 'líneas'}
         </span>
@@ -44,7 +44,7 @@ export default function QuoteLineasSection({
                 value={item.descripcion}
                 onChange={(e) => onUpdateLine(idx, 'descripcion', e.target.value)}
                 placeholder={`Trabajo o repuesto #${idx + 1}`}
-                className="w-full px-3 py-2.5 bg-white border border-violet-200/80 text-sm focus:outline-none focus:border-violet-600"
+                className="w-full px-2.5 sm:px-3 py-2 sm:py-2.5 bg-white border border-violet-200/80 text-sm focus:outline-none focus:border-violet-600"
               />
             </div>
             <label className="min-w-0">
@@ -112,11 +112,11 @@ export default function QuoteLineasSection({
           </label>
           <textarea
             id="quote-notes"
-            rows={3}
+            rows={2}
             value={notasGarantia}
             onChange={(e) => setNotasGarantia(e.target.value)}
             placeholder="Garantía, tiempo de entrega o condiciones..."
-            className="w-full px-3.5 py-2.5 border border-violet-200/80 text-sm"
+            className="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 border border-violet-200/80 text-sm"
           />
         </div>
       )}

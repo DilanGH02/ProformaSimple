@@ -146,17 +146,17 @@ export default function HistorialPage() {
   }
 
   return (
-    <div className="profab-history space-y-5">
+    <div className="profab-history space-y-3 md:space-y-5">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="w-1.5 h-11 bg-gradient-to-b from-[#9a58cd] to-[#42136b] shrink-0 mt-0.5" />
-          <div>
-            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#131025]">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
+          <span className="w-1.5 h-8 sm:h-11 bg-gradient-to-b from-[#9a58cd] to-[#42136b] shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-4xl font-bold tracking-tight text-[#131025] truncate">
               Historial y saldos
             </h1>
-            <p className="text-xs sm:text-base text-[#464056] mt-0.5">
+            <p className="hidden sm:block text-xs sm:text-base text-[#464056] mt-0.5">
               Separa las cotizaciones enviadas de los trabajos aprobados con saldo real
             </p>
           </div>
@@ -164,10 +164,11 @@ export default function HistorialPage() {
 
         <Link
           to="/"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 profab-btn-primary text-white text-xs font-bold self-start sm:self-auto"
+          className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 profab-btn-primary text-white text-xs font-bold shrink-0"
         >
           <FilePlus2 className="w-4 h-4" />
-          Nueva proforma
+          <span>Nueva</span>
+          <span className="hidden sm:inline">proforma</span>
         </Link>
       </div>
 
@@ -186,7 +187,7 @@ export default function HistorialPage() {
               key={key}
               type="button"
               onClick={() => handleSelectVista(key)}
-              className={`flex items-center justify-center gap-2 py-3 px-3 text-xs sm:text-sm font-bold transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 md:py-3 px-2 sm:px-3 text-xs sm:text-sm font-bold transition cursor-pointer ${
                 active
                   ? 'bg-gradient-to-br from-[#6d28d9] to-[#4c1d95] text-white'
                   : 'text-slate-600 hover:bg-violet-50 hover:text-violet-900'
@@ -199,7 +200,7 @@ export default function HistorialPage() {
         })}
       </div>
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-3">
         <div className="flex items-center gap-1.5 flex-wrap">
           {allowedFilters.map((f) => (
             <button
@@ -207,7 +208,7 @@ export default function HistorialPage() {
               type="button"
               onClick={() => handleSelectFilter(f.key)}
               aria-pressed={filtro === f.key}
-              className={`px-4 py-2 text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+              className={`px-3 py-1.5 md:px-4 md:py-2 text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                 filtro === f.key
                   ? 'bg-violet-700 text-white'
                   : 'bg-white border border-violet-200/80 text-slate-600 hover:text-violet-900 hover:bg-violet-50/70'

@@ -17,6 +17,7 @@ import {
 import { NegocioEntity } from '../negocios/entity/negocio.entity';
 import { PlantillaEntity } from '../plantillas/entity/plantilla.entity';
 import { SuscripcionEntity } from '../suscripciones/entity/suscripcion.entity';
+import { BETA_FULL_ACCESS_ENABLED } from '../suscripciones/suscripciones.service';
 import { LoginDto, RegisterDto } from './dto/auth.dto';
 import { UsuarioEntity } from './entity/usuario.entity';
 
@@ -95,12 +96,12 @@ export class AuthService {
 
       const suscripcion = manager.create(SuscripcionEntity, {
         usuarioId: userId,
-        plan: 'GRATIS',
-        limiteDocumentosMes: 5,
+        plan: BETA_FULL_ACCESS_ENABLED ? 'PRO' : 'GRATIS',
+        limiteDocumentosMes: BETA_FULL_ACCESS_ENABLED ? null : 5,
         fechaInicio: todayIsoDate(),
         fechaFin: null,
         estado: 'ACTIVA',
-        referenciaPago: null,
+        referenciaPago: BETA_FULL_ACCESS_ENABLED ? 'BETA-ACCESO-TOTAL' : null,
         createdBy: userId,
         modifiedBy: userId,
         isActive: 1,
@@ -236,9 +237,12 @@ export class AuthService {
         : null,
       suscripcion: {
         id: suscripcion ? Number(suscripcion.id) : null,
-        plan: suscripcion?.plan ?? 'GRATIS',
+        plan:
+          BETA_FULL_ACCESS_ENABLED || suscripcion?.plan === 'PRO'
+            ? 'PRO'
+            : suscripcion?.plan ?? 'GRATIS',
         limiteDocumentosMes:
-          suscripcion?.plan === 'PRO'
+          BETA_FULL_ACCESS_ENABLED || suscripcion?.plan === 'PRO'
             ? null
             : Number(suscripcion?.limiteDocumentosMes ?? 5),
         estado: suscripcion?.estado ?? 'ACTIVA',

@@ -51,9 +51,9 @@ export default function QuoteClienteSection({
   simbolo,
 }) {
   return (
-    <section className="p-4 sm:p-5 space-y-3">
+    <section className="p-3 sm:p-5 space-y-2.5 sm:space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-[#131025]">Datos del cliente</h2>
+        <h2 className="text-base sm:text-xl font-bold text-[#131025]">Datos del cliente</h2>
         {clienteId && (
           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5">
             <UserCheck className="w-3.5 h-3.5" /> Cliente guardado
@@ -61,7 +61,7 @@ export default function QuoteClienteSection({
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <div>
           <label className="block text-xs font-bold text-slate-600 mb-1" htmlFor="quote-doc-type">
             Tipo de documento
@@ -70,7 +70,7 @@ export default function QuoteClienteSection({
             id="quote-doc-type"
             value={terminoDocumento}
             onChange={(e) => setTerminoDocumento(e.target.value)}
-            className="w-full px-3 py-2.5 border border-violet-200/80 text-sm bg-white"
+            className="w-full px-2.5 sm:px-3 py-2 sm:py-2.5 border border-violet-200/80 text-sm bg-white"
           >
             {TERMINOS_DOCUMENTO.map((t) => (
               <option key={t.value} value={t.value}>
@@ -90,12 +90,12 @@ export default function QuoteClienteSection({
             max="365"
             value={validezDias}
             onChange={(e) => setValidezDias(e.target.value)}
-            className="w-full px-3.5 py-2.5 border border-violet-200/80 text-sm font-mono-num"
+            className="w-full px-2.5 sm:px-3.5 py-2 sm:py-2.5 border border-violet-200/80 text-sm font-mono-num"
           />
         </div>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <div className="relative">
           <label className="block text-xs font-bold text-slate-600 mb-1">
             Nombre del cliente *
@@ -111,7 +111,7 @@ export default function QuoteClienteSection({
               setShowSuggestions(true)
             }}
             placeholder="Ej. Soda La Esquina"
-            className="w-full px-3.5 py-2.5 border border-violet-200/80 text-sm focus:outline-none focus:border-violet-600"
+            className="w-full px-2.5 sm:px-3.5 py-2 sm:py-2.5 border border-violet-200/80 text-sm focus:outline-none focus:border-violet-600"
           />
 
           {showSuggestions && filteredClients.length > 0 && (
@@ -149,7 +149,7 @@ export default function QuoteClienteSection({
             value={clienteTelefono}
             onChange={(e) => setClienteTelefono(e.target.value)}
             placeholder="+506 8888-7777"
-            className="w-full px-3.5 py-2.5 border border-violet-200/80 text-sm focus:outline-none focus:border-violet-600"
+            className="w-full px-2.5 sm:px-3.5 py-2 sm:py-2.5 border border-violet-200/80 text-sm focus:outline-none focus:border-violet-600"
           />
         </div>
       </div>
@@ -185,13 +185,13 @@ export default function QuoteClienteSection({
         </button>
 
         {showExtraDetails && (
-          <div className="p-3.5 pt-2 space-y-3 border-t border-violet-200/60 bg-white">
+          <div className="p-2.5 sm:p-3.5 pt-2 space-y-2.5 sm:space-y-3 border-t border-violet-200/60 bg-white">
             <p className="text-[11px] text-slate-500">
               Solo se muestran los campos habilitados en Mi Negocio para la plantilla{' '}
               <strong>{activeTemplate.nombre}</strong>.
             </p>
 
-            <div className="grid sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
               <label className="business-label">
                 Id. de cliente / Cédula
                 <input
@@ -214,7 +214,7 @@ export default function QuoteClienteSection({
                   className="business-field"
                 />
               </label>
-              <label className="business-label">
+              <label className="business-label col-span-2 sm:col-span-1">
                 Correo del cliente
                 <input
                   type="email"
@@ -227,7 +227,7 @@ export default function QuoteClienteSection({
               </label>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
               <label className="business-label">
                 Dirección del cliente
                 <input
@@ -258,7 +258,7 @@ export default function QuoteClienteSection({
               fieldOn('terminos') ||
               fieldOn('tiempoEntrega') ||
               fieldOn('lugarEntrega')) && (
-              <div className="grid sm:grid-cols-2 gap-2.5 pt-2 border-t border-violet-100">
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5 pt-2 border-t border-violet-100">
                 {fieldOn('vendedor') && (
                   <label className="business-label">
                     Vendedor / Preparado por

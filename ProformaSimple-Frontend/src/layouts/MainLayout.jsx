@@ -159,21 +159,21 @@ export default function MainLayout() {
 
       {/* CONTENIDO PRINCIPAL */}
       <main className="flex-1 pb-24 md:pb-12">
-        <div className="profab-content mx-auto max-w-6xl px-4 py-5 sm:px-6 md:py-7">
+        <div className="profab-content mx-auto max-w-6xl px-4 py-4 sm:px-6 md:py-7">
           <Outlet />
         </div>
       </main>
 
-      {/* NAVEGACIÓN INFERIOR FIJA EN MÓVIL */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-violet-200/80 safe-bottom px-3 pt-1.5 shadow-[0_-6px_20px_rgba(46,16,101,0.08)]">
-        <div className="grid grid-cols-3 gap-1.5 max-w-md mx-auto">
+      {/* NAVEGACIÓN INFERIOR FIJA EN MÓVIL (acoplada de borde a borde sin flotar) */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-violet-200 safe-bottom h-[calc(3.6rem+max(0.65rem,env(safe-area-inset-bottom)))]">
+        <div className="grid grid-cols-3 h-[3.6rem]">
           {NAV_TABS.map(({ to, mobileLabel, icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold transition ${
+                `flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition ${
                   isActive
                     ? 'text-violet-900 bg-violet-100/90'
                     : 'text-slate-500 hover:text-violet-800'
