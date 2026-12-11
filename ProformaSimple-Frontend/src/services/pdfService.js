@@ -5,6 +5,7 @@ import {
   METODOS_PAGO,
 } from '../utils/formatters.js'
 import { getTemplateById } from './pdf/registry.js'
+import { isNativeApp, sharePdfNatively } from './nativeBridge.js'
 import {
   PDF_FONT,
   createPdf,
@@ -211,6 +212,16 @@ export async function shareOrDownloadCotizacionPdf(
   }
   const message = summaryLines.join('\n')
 
+  if (isNativeApp()) {
+    return sharePdfNatively({
+      blob,
+      filename,
+      title: meta.tituloPdf,
+      text: openWhatsApp ? message : undefined,
+      dialogTitle: openWhatsApp ? 'Enviar PDF por WhatsApp' : 'Guardar o compartir PDF',
+    })
+  }
+
   if (
     openWhatsApp &&
     typeof navigator !== 'undefined' &&
@@ -251,6 +262,16 @@ export async function shareOrDownloadAbonoPdf(cotizacion, abono, negocio, suscri
   const simbolo = negocio?.simboloMoneda || '₡'
   const moneda = negocio?.moneda || 'CRC'
   const message = `Hola ${cotizacion.clienteNombre}, te envío el comprobante de tu abono de ${formatMoney(abono.monto, simbolo, moneda)} (${abono.metodoPago}) correspondiente al documento ${cotizacion.consecutivoLabel}. Saldo pendiente: ${formatMoney(cotizacion.saldoPendiente, simbolo, moneda)}.`
+
+  if (isNativeApp()) {
+    return sharePdfNatively({
+      blob,
+      filename,
+      title: `Comprobante de abono ${cotizacion.consecutivoLabel}`,
+      text: message,
+      dialogTitle: 'Compartir comprobante de abono',
+    })
+  }
 
   if (
     typeof navigator !== 'undefined' &&

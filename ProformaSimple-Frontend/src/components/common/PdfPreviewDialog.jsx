@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Download, ExternalLink, FileText, Loader2, X } from 'lucide-react'
+import { Download, ExternalLink, FileText, Loader2, Share2, X } from 'lucide-react'
 import * as pdfjsLib from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { isNativeApp, sharePdfFromUrlNatively } from '../../services/nativeBridge.js'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
@@ -81,6 +82,16 @@ export default function PdfPreviewDialog({
   const isBusy = loading || (Boolean(previewUrl) && !isSynced)
   const renderedPages = isSynced ? renderState.pages : []
   const renderError = isSynced ? renderState.error : false
+  const nativeMode = isNativeApp()
+
+  const handleNativeShare = async () => {
+    if (!previewUrl) return
+    try {
+      await sharePdfFromUrlNatively({ url: previewUrl, filename: fileName, title })
+    } catch {
+      // El usuario canceló o falló el intent nativo
+    }
+  }
 
   return (
     <dialog
@@ -99,29 +110,39 @@ export default function PdfPreviewDialog({
         </h2>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {previewUrl && (
-            <>
-              <a
-                href={previewUrl}
-                target="_blank"
-                rel="noopener"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-violet-700 hover:bg-violet-800 text-white text-[11px] sm:text-xs font-bold transition"
+          {previewUrl &&
+            (nativeMode ? (
+              <button
+                type="button"
+                onClick={handleNativeShare}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-violet-700 hover:bg-violet-800 text-white text-[11px] sm:text-xs font-bold transition cursor-pointer"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Abrir</span>
-              </a>
-              <a
-                href={previewUrl}
-                download={fileName}
-                aria-label="Descargar PDF"
-                title="Descargar PDF"
-                className="inline-flex items-center gap-1 px-2 py-1.5 bg-white hover:bg-violet-50 border border-violet-300 text-violet-900 text-[11px] sm:text-xs font-bold transition"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Descargar</span>
-              </a>
-            </>
-          )}
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Compartir</span>
+              </button>
+            ) : (
+              <>
+                <a
+                  href={previewUrl}
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-violet-700 hover:bg-violet-800 text-white text-[11px] sm:text-xs font-bold transition"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Abrir</span>
+                </a>
+                <a
+                  href={previewUrl}
+                  download={fileName}
+                  aria-label="Descargar PDF"
+                  title="Descargar PDF"
+                  className="inline-flex items-center gap-1 px-2 py-1.5 bg-white hover:bg-violet-50 border border-violet-300 text-violet-900 text-[11px] sm:text-xs font-bold transition"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Descargar</span>
+                </a>
+              </>
+            ))}
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}

@@ -1,0 +1,15 @@
+{
+  "appId": "com.salcot.app",
+  "appName": "Salcot",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "backgroundColor": "#190e2d",
+      "style": "DARK"
+    }
+  }
+}

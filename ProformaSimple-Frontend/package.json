@@ -5,11 +5,21 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:mobile": "vite build --mode mobile",
+    "android:sync": "npm run build:mobile && npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:icons": "node scripts/generate-mobile-assets.mjs && npx capacitor-assets generate --android --iconBackgroundColor '#3B1278' --iconBackgroundColorDark '#190e2d' --splashBackgroundColor '#190e2d' --splashBackgroundColorDark '#190e2d'",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "type": "module",
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3",
+    "@capacitor/status-bar": "^8.0.4",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.77.0",
     "pdfjs-dist": "^6.5.438",
@@ -18,6 +28,8 @@
     "react-router-dom": "^7.12.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.3",
     "@eslint/js": "^9.39.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.2.5",
