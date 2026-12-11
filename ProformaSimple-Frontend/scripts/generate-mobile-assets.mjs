@@ -85,13 +85,15 @@ const webTransparent512 = await createTransparentLogo(512, 0.96)
 await sharp(webTransparent512).toFile(path.join(publicDir, 'salcot-logo.png'))
 
 // Íconos PWA / favicon con fondo blanco limpio
-const pwa512 = await createSolidLogo(512, 0.86, WHITE)
-const pwa192 = await createSolidLogo(192, 0.86, WHITE)
+const pwa512 = await createSolidLogo(512, 0.78, WHITE)
+const pwa192 = await createSolidLogo(192, 0.78, WHITE)
 await sharp(pwa512).toFile(path.join(publicDir, 'salcot-icon-512.png'))
 await sharp(pwa192).toFile(path.join(publicDir, 'salcot-icon-192.png'))
 
-// 3. Íconos nativos Android (assets/): fondo blanco + foreground transparente GRANDE
-await sharp(await createSolidLogo(1024, 0.86, WHITE)).toFile(path.join(assetsDir, 'icon-only.png'))
+// 3. Íconos nativos Android (assets/): zona segura real para máscaras circulares (Xiaomi / Pixel / Samsung)
+//    - icon-only.png (legacy): 70% del círculo visible -> margen blanco limpio sin recortar esquinas
+//    - icon-foreground.png (adaptive 108dp, círculo visible 72dp): 47% del lienzo (= ~70% del círculo visible)
+await sharp(await createSolidLogo(1024, 0.7, WHITE)).toFile(path.join(assetsDir, 'icon-only.png'))
 
 await sharp({
   create: { width: 1024, height: 1024, channels: 4, background: WHITE },
@@ -99,8 +101,7 @@ await sharp({
   .png()
   .toFile(path.join(assetsDir, 'icon-background.png'))
 
-// Foreground 100% transparente con el logo grande (90% del lienzo)
-await sharp(await createTransparentLogo(1024, 0.9)).toFile(
+await sharp(await createTransparentLogo(1024, 0.47)).toFile(
   path.join(assetsDir, 'icon-foreground.png'),
 )
 
@@ -124,4 +125,13 @@ await sharp({
   .png()
   .toFile(path.join(assetsDir, 'splash-dark.png'))
 
-console.log('Logo 3D transparente + íconos grandes Android + splash claro/oscuro generados')
+// 5. Logo HD transparente dedicado para Android 12+ SplashScreen (windowSplashScreenAnimatedIcon)
+//    Lienzo 1080x1080 transparente en drawable-nodpi para máxima nitidez (cero pixelado, cero círculo blanco).
+//    El logo ocupa el 46% para quedar 100% dentro de la zona segura circular (160dp/288dp) sin recortarse.
+const androidSplashDir = path.join(rootDir, 'android', 'app', 'src', 'main', 'res', 'drawable-nodpi')
+mkdirSync(androidSplashDir, { recursive: true })
+await sharp(await createTransparentLogo(1080, 0.46)).toFile(
+  path.join(androidSplashDir, 'splash_logo.png'),
+)
+
+console.log('Logo 3D transparente HD + íconos Android zona segura + splash claro/oscuro generados')
