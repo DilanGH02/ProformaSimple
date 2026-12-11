@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, Loader2, Moon, Sun } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Lock, Mail, Moon, Store, Sun } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
 import { useTheme } from '../hooks/useTheme.js'
 
@@ -70,17 +70,15 @@ export default function AuthPage() {
 
   return (
     <div className="salcot-auth-backdrop min-h-screen text-[var(--salcot-text)] flex flex-col">
-      {/* Textura arquitectónica muy sutil estilo Vercel / Stripe / Linear */}
+      {/* Textura arquitectónica sutil */}
       <div className="salcot-auth-grid" aria-hidden="true" />
       <div className="salcot-auth-glow" aria-hidden="true" />
 
-      {/* Barra superior limpia sin repetir el ícono del logo */}
+      {/* Barra superior limpia */}
       <header className="relative z-10 w-full px-5 sm:px-8 h-16 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2">
-          <span className="text-lg font-extrabold tracking-tight text-[var(--salcot-text)]">
-            Sal<span className="text-[var(--salcot-emerald)]">cot</span>
-          </span>
-        </div>
+        <span className="text-lg font-extrabold tracking-tight text-[var(--salcot-text)]">
+          Sal<span className="text-[var(--salcot-emerald)]">cot</span>
+        </span>
 
         <button
           type="button"
@@ -93,216 +91,232 @@ export default function AuthPage() {
         </button>
       </header>
 
-      {/* Contenedor único centrado con buena presencia en PC y móvil */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 pt-2 pb-10">
-        <div className="w-full max-w-[420px] space-y-6">
-          {/* Logo 3D con flotación suave + balanceo 3D sutil */}
-          <div className="text-center space-y-3">
-            <div className="salcot-logo-3d-stage mx-auto">
-              <img
-                src="/salcot-logo.png"
-                alt="Salcot"
-                className="salcot-logo-3d w-16 h-16 object-contain"
-              />
-              <span className="salcot-logo-3d-shadow" aria-hidden="true" />
+      {/* En móvil: pantalla nativa limpia sin caja externa; en PC: card vertical estilizado */}
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 sm:px-4 pt-2 pb-10">
+        <div className="w-full max-w-[400px] sm:max-w-[420px]">
+          <div className="salcot-auth-card py-2 sm:px-8 sm:py-9 space-y-7 sm:space-y-6">
+            {/* Hero con logo 3D flotante y tipografía editorial */}
+            <div className="text-center space-y-4">
+              <div className="salcot-logo-3d-stage mx-auto">
+                <img
+                  src="/salcot-logo.png"
+                  alt="Salcot"
+                  className="salcot-logo-3d w-[74px] h-[74px] sm:w-16 sm:h-16 object-contain"
+                />
+                <span className="salcot-logo-3d-shadow" aria-hidden="true" />
+              </div>
+
+              <div className="space-y-1.5">
+                <h1 className="text-[1.7rem] sm:text-2xl leading-tight font-extrabold tracking-tight text-[var(--salcot-text)]">
+                  {mode === 'login' ? 'Bienvenido de vuelta' : 'Crea tu cuenta'}
+                </h1>
+                <p className="text-sm text-[var(--salcot-text-muted)] leading-relaxed max-w-[290px] mx-auto">
+                  {mode === 'login'
+                    ? 'Administra tus proformas y saldos desde un solo lugar.'
+                    : 'Empieza gratis y configura tu negocio en menos de 1 minuto.'}
+                </p>
+              </div>
             </div>
 
-            <div className="space-y-1">
-              <h1 className="text-2xl font-extrabold tracking-tight text-[var(--salcot-text)]">
-                {mode === 'login' ? 'Inicia sesión en Salcot' : 'Crea tu cuenta'}
-              </h1>
-              <p className="text-sm text-[var(--salcot-text-muted)]">
-                {mode === 'login'
-                  ? 'Ingresa con tu correo para administrar tus cotizaciones.'
-                  : 'Empieza gratis y configura tu negocio en 1 minuto.'}
-              </p>
-            </div>
-          </div>
-
-          {/* Formulario limpio en card con borde y profundidad refinados */}
-          <div className="salcot-auth-card p-6 sm:p-8 space-y-4">
             {error && (
-              <div className="rounded-xl bg-rose-500/12 border border-rose-500/25 px-3.5 py-2.5 text-xs sm:text-sm text-rose-600 dark:text-rose-300 font-medium">
+              <div className="rounded-2xl bg-rose-500/12 border border-rose-500/25 px-4 py-3 text-xs sm:text-sm text-rose-600 dark:text-rose-300 font-medium">
                 {error}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === 'register' && (
-                <div>
-                  <label className="business-label mb-1.5" htmlFor="auth-business-name">
-                    Nombre de tu negocio o profesional
+            {/* Formulario con Grouped List estilo Revolut / Apple */}
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="salcot-auth-group">
+                {mode === 'register' && (
+                  <div className="salcot-group-row">
+                    <label className="salcot-cell cursor-text" htmlFor="auth-business-name">
+                      <span className="salcot-cell-label">
+                        <Store className="w-3 h-3" />
+                        Nombre de tu negocio
+                      </span>
+                      <input
+                        id="auth-business-name"
+                        type="text"
+                        value={nombreNegocio}
+                        onChange={(e) => setNombreNegocio(e.target.value)}
+                        placeholder="Ej. Taller Frío Express"
+                        className="salcot-cell-input"
+                      />
+                    </label>
+                  </div>
+                )}
+
+                <div className="salcot-group-row">
+                  <label className="salcot-cell cursor-text" htmlFor="auth-email">
+                    <span className="salcot-cell-label">
+                      <Mail className="w-3 h-3" />
+                      Correo electrónico
+                    </span>
+                    <input
+                      id="auth-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={correo}
+                      onChange={(e) => setCorreo(e.target.value)}
+                      placeholder="nombre@correo.com"
+                      className="salcot-cell-input"
+                    />
                   </label>
-                  <input
-                    id="auth-business-name"
-                    type="text"
-                    value={nombreNegocio}
-                    onChange={(e) => setNombreNegocio(e.target.value)}
-                    placeholder="Ej. Taller Frío Express"
-                    className="salcot-input py-2.5"
-                  />
                 </div>
-              )}
 
-              <div>
-                <label className="business-label mb-1.5" htmlFor="auth-email">
-                  Correo electrónico
-                </label>
-                <input
-                  id="auth-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={correo}
-                  onChange={(e) => setCorreo(e.target.value)}
-                  placeholder="nombre@correo.com"
-                  className="salcot-input py-2.5"
-                />
-              </div>
-
-              <div>
-                <label className="business-label mb-1.5" htmlFor="auth-password">
-                  Contraseña
-                </label>
-                <div className="relative">
-                  <input
-                    id="auth-password"
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    minLength={mode === 'register' ? MIN_PASSWORD_LENGTH : 1}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    value={contrasena}
-                    onChange={(e) => setContrasena(e.target.value)}
-                    placeholder={
-                      mode === 'register'
-                        ? `Mínimo ${MIN_PASSWORD_LENGTH} caracteres`
-                        : '••••••••'
-                    }
-                    className="salcot-input py-2.5 pr-11"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                    title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] cursor-pointer transition"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
+                <div className="salcot-group-row">
+                  <div className="salcot-cell">
+                    <label className="salcot-cell-label" htmlFor="auth-password">
+                      <Lock className="w-3 h-3" />
+                      Contraseña
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="auth-password"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={mode === 'register' ? MIN_PASSWORD_LENGTH : 1}
+                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                        value={contrasena}
+                        onChange={(e) => setContrasena(e.target.value)}
+                        placeholder={
+                          mode === 'register'
+                            ? `Mínimo ${MIN_PASSWORD_LENGTH} caracteres`
+                            : '••••••••'
+                        }
+                        className="salcot-cell-input flex-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                        title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                        className="p-1.5 -mr-1 rounded-full text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] hover:bg-[var(--salcot-surface-2)] cursor-pointer transition shrink-0"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                {mode === 'register' && contrasena.length > 0 && (
-                  <p
-                    className={`mt-1.5 text-xs font-semibold ${
-                      contrasena.length >= MIN_PASSWORD_LENGTH
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-amber-600 dark:text-amber-400'
-                    }`}
-                  >
-                    {contrasena.length >= MIN_PASSWORD_LENGTH
-                      ? `✓ Mínimo de ${MIN_PASSWORD_LENGTH} caracteres`
-                      : `Faltan ${MIN_PASSWORD_LENGTH - contrasena.length} caracteres`}
-                  </p>
+
+                {mode === 'register' && (
+                  <div className="salcot-group-row">
+                    <div className="salcot-cell">
+                      <label className="salcot-cell-label" htmlFor="auth-confirm-password">
+                        <Lock className="w-3 h-3" />
+                        Confirmar contraseña
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="auth-confirm-password"
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          required
+                          minLength={MIN_PASSWORD_LENGTH}
+                          autoComplete="new-password"
+                          value={confirmarContrasena}
+                          onChange={(e) => setConfirmarContrasena(e.target.value)}
+                          placeholder="Repite tu contraseña"
+                          className="salcot-cell-input flex-1"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword((prev) => !prev)}
+                          aria-label={
+                            showConfirmPassword
+                              ? 'Ocultar confirmación de contraseña'
+                              : 'Ver confirmación de contraseña'
+                          }
+                          title={showConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                          className="p-1.5 -mr-1 rounded-full text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] hover:bg-[var(--salcot-surface-2)] cursor-pointer transition shrink-0"
+                        >
+                          {showConfirmPassword ? (
+                            <EyeOff className="w-4 h-4" />
+                          ) : (
+                            <Eye className="w-4 h-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
 
-              {mode === 'register' && (
-                <div>
-                  <label className="business-label mb-1.5" htmlFor="auth-confirm-password">
-                    Confirmar contraseña
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="auth-confirm-password"
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      required
-                      minLength={MIN_PASSWORD_LENGTH}
-                      autoComplete="new-password"
-                      value={confirmarContrasena}
-                      onChange={(e) => setConfirmarContrasena(e.target.value)}
-                      placeholder="Repite tu contraseña"
-                      className={`salcot-input py-2.5 pr-11 ${
-                        passwordsMismatch
-                          ? '!border-rose-500'
-                          : passwordsMatch
-                            ? '!border-emerald-500'
-                            : ''
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword((prev) => !prev)}
-                      aria-label={
-                        showConfirmPassword
-                          ? 'Ocultar confirmación de contraseña'
-                          : 'Ver confirmación de contraseña'
+              {/* Feedback de contraseña en modo registro */}
+              {mode === 'register' && (contrasena.length > 0 || confirmarContrasena.length > 0) && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 -mt-2 text-xs font-semibold">
+                  {contrasena.length > 0 && (
+                    <span
+                      className={
+                        contrasena.length >= MIN_PASSWORD_LENGTH
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-amber-600 dark:text-amber-400'
                       }
-                      title={showConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] cursor-pointer transition"
                     >
-                      {showConfirmPassword ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
+                      {contrasena.length >= MIN_PASSWORD_LENGTH
+                        ? `✓ ${MIN_PASSWORD_LENGTH}+ caracteres`
+                        : `Faltan ${MIN_PASSWORD_LENGTH - contrasena.length} caracteres`}
+                    </span>
+                  )}
                   {passwordsMismatch && (
-                    <p className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
-                      Las contraseñas no coinciden.
-                    </p>
+                    <span className="text-rose-600 dark:text-rose-400">
+                      Las contraseñas no coinciden
+                    </span>
                   )}
                   {passwordsMatch && (
-                    <p className="mt-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                      ✓ Las contraseñas coinciden
-                    </p>
+                    <span className="text-emerald-600 dark:text-emerald-400">
+                      ✓ Coinciden
+                    </span>
                   )}
                 </div>
               )}
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl profab-btn-primary disabled:opacity-60 text-white text-sm font-bold cursor-pointer mt-2"
-              >
-                {submitting ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <span>{mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}</span>
-                )}
-              </button>
+              {/* Botón principal + enlace limpio para cambiar entre login y registro */}
+              <div className="space-y-4 pt-1">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full h-12 flex items-center justify-center gap-2 px-5 rounded-full profab-btn-primary disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
+                >
+                  {submitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <span>{mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}</span>
+                  )}
+                </button>
+
+                <p className="text-center text-sm text-[var(--salcot-text-muted)] pt-1">
+                  {mode === 'login' ? (
+                    <>
+                      ¿No tienes cuenta?{' '}
+                      <button
+                        type="button"
+                        onClick={() => switchMode('register')}
+                        className="font-bold text-[var(--salcot-accent-text)] hover:underline underline-offset-4 cursor-pointer transition"
+                      >
+                        Registrarme
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      ¿Ya tienes cuenta?{' '}
+                      <button
+                        type="button"
+                        onClick={() => switchMode('login')}
+                        className="font-bold text-[var(--salcot-accent-text)] hover:underline underline-offset-4 cursor-pointer transition"
+                      >
+                        Iniciar sesión
+                      </button>
+                    </>
+                  )}
+                </p>
+              </div>
             </form>
           </div>
-
-          {/* Alternador natural estilo GitHub / Linear / Notion / Stripe */}
-          <p className="text-center text-sm text-[var(--salcot-text-muted)]">
-            {mode === 'login' ? (
-              <>
-                ¿No tienes cuenta?{' '}
-                <button
-                  type="button"
-                  onClick={() => switchMode('register')}
-                  className="font-bold text-[var(--salcot-text)] hover:text-[var(--salcot-accent-text)] underline underline-offset-4 cursor-pointer transition"
-                >
-                  Regístrate gratis
-                </button>
-              </>
-            ) : (
-              <>
-                ¿Ya tienes cuenta?{' '}
-                <button
-                  type="button"
-                  onClick={() => switchMode('login')}
-                  className="font-bold text-[var(--salcot-text)] hover:text-[var(--salcot-accent-text)] underline underline-offset-4 cursor-pointer transition"
-                >
-                  Inicia sesión
-                </button>
-              </>
-            )}
-          </p>
         </div>
       </main>
 
