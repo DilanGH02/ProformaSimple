@@ -10,6 +10,19 @@ export const authApi = {
     setToken(res.accessToken)
     return res
   },
+  async loginWithGoogle(idToken) {
+    const res = await api('/auth/google', {
+      method: 'POST',
+      auth: false,
+      body: {
+        idToken,
+        aceptaTerminos: true,
+        terminosVersion: '2026-01',
+      },
+    })
+    setToken(res.accessToken)
+    return res
+  },
   async register(correo, contrasena, nombreNegocio, aceptaTerminos = true) {
     const res = await api('/auth/register', {
       method: 'POST',
@@ -56,10 +69,12 @@ export const authApi = {
       body: { correo, codigo, nuevaContrasena },
     })
   },
-  async deleteAccount(contrasena) {
+  async deleteAccount(payload) {
+    const body =
+      typeof payload === 'string' ? { contrasena: payload } : payload || {}
     const res = await api('/auth/account', {
       method: 'DELETE',
-      body: { contrasena },
+      body,
     })
     setToken(null)
     return res

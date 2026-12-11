@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import { OAuth2Client } from 'google-auth-library';
 import { randomInt } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { AuthUser } from '../../common/auth-request';
@@ -27,6 +28,7 @@ import {
   ChangePasswordDto,
   DeleteAccountDto,
   ForgotPasswordDto,
+  GoogleLoginDto,
   LoginDto,
   RegisterDto,
   ResetPasswordDto,
@@ -45,6 +47,7 @@ const RESET_CODE_EXPIRY_MS = 15 * 60 * 1000;
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
+  private readonly googleClient = new OAuth2Client();
 
   constructor(
     @Inject('DATABASE') private readonly db: DataSource,
@@ -168,6 +171,137 @@ export class AuthService {
     return this.buildSessionResponse(userId, true);
   }
 
+  async loginWithGoogle(dto: GoogleLoginDto) {
+    const googleClientId = this.config.get('googleClientId', { infer: true });
+    if (!googleClientId) {
+      throw new BadRequestException(
+        'El inicio de sesión con Google aún no está configurado en el servidor (falta GOOGLE_CLIENT_ID).',
+      );
+    }
+
+    let payload:
+      | {
+          sub?: string;
+          email?: string;
+          email_verified?: boolean;
+          name?: string;
+        }
+      | undefined;
+
+    try {
+      const ticket = await this.googleClient.verifyIdToken({
+        idToken: dto.idToken,
+        audience: googleClientId,
+      });
+      payload = ticket.getPayload();
+    } catch (error) {
+      this.logger.warn('Token de Google rechazado', error);
+      throw new UnauthorizedException(
+        'No se pudo verificar tu cuenta de Google. Intenta de nuevo.',
+      );
+    }
+
+    const googleId = payload?.sub?.trim();
+    const correo = payload?.email?.trim().toLowerCase();
+    if (!googleId || !correo || payload?.email_verified === false) {
+      throw new UnauthorizedException(
+        'Tu cuenta de Google debe tener un correo electrónico verificado.',
+      );
+    }
+
+    const userRepo = this.db.getRepository(UsuarioEntity);
+    const now = new Date();
+
+    // 1. Buscar primero por GOOGLE_ID y si no existe, por CORREO (vincula cuentas existentes)
+    let usuario = await userRepo.findOne({
+      where: { googleId, isActive: 1 },
+    });
+    if (!usuario) {
+      usuario = await userRepo.findOne({
+        where: { correo, isActive: 1 },
+      });
+    }
+
+    if (usuario) {
+      const userId = Number(usuario.id);
+      await userRepo.update(userId, {
+        googleId: usuario.googleId || googleId,
+        ultimoAcceso: now,
+        modifiedBy: userId,
+      });
+      return this.buildSessionResponse(userId, true);
+    }
+
+    // 2. Nuevo usuario con Google -> creamos usuario + negocio + suscripción y va al onboarding
+    const createdUserId = await this.db.transaction(async (manager) => {
+      const nuevoUsuario = manager.create(UsuarioEntity, {
+        correo,
+        contrasenaHash: null,
+        googleId,
+        onboardingCompleto: 0,
+        ultimoAcceso: now,
+        terminosAceptadosAt: now,
+        terminosVersion: dto.terminosVersion?.trim() || CURRENT_TERMS_VERSION,
+        fechaEliminacion: null,
+        isActive: 1,
+      });
+      const savedUser = await manager.save(UsuarioEntity, nuevoUsuario);
+      const userId = Number(savedUser.id);
+
+      await manager.update(UsuarioEntity, userId, {
+        createdBy: userId,
+        modifiedBy: userId,
+      });
+
+      const plantillaDefecto = await manager.findOne(PlantillaEntity, {
+        where: { codigo: DEFAULT_PDF_TEMPLATE, isActive: 1 },
+        order: { id: 'ASC' },
+      });
+
+      const negocio = manager.create(NegocioEntity, {
+        usuarioId: userId,
+        plantillaId: plantillaDefecto ? Number(plantillaDefecto.id) : null,
+        nombre: 'Mi Taller',
+        telefonoWhatsapp: null,
+        pais: 'CR',
+        moneda: 'CRC',
+        simboloMoneda: '₡',
+        terminoDocumento: 'PROFORMA',
+        impuestoNombre: 'IVA',
+        impuestoPorcentaje: 13,
+        aplicaImpuestoDefecto: 0,
+        datosPago: null,
+        logoUrl: null,
+        garantiaDefecto:
+          'Garantía de 90 días en mano de obra. Documento válido según vigencia indicada.',
+        validezDiasDefecto: 15,
+        siguienteConsecutivo: 1,
+        createdBy: userId,
+        modifiedBy: userId,
+        isActive: 1,
+      });
+      await manager.save(NegocioEntity, negocio);
+
+      const suscripcion = manager.create(SuscripcionEntity, {
+        usuarioId: userId,
+        plan: BETA_FULL_ACCESS_ENABLED ? 'PRO' : 'GRATIS',
+        limiteDocumentosMes: BETA_FULL_ACCESS_ENABLED ? null : 5,
+        fechaInicio: todayIsoDate(),
+        fechaFin: null,
+        estado: 'ACTIVA',
+        referenciaPago: BETA_FULL_ACCESS_ENABLED ? 'BETA-ACCESO-TOTAL' : null,
+        createdBy: userId,
+        modifiedBy: userId,
+        isActive: 1,
+      });
+      await manager.save(SuscripcionEntity, suscripcion);
+
+      return userId;
+    });
+
+    return this.buildSessionResponse(createdUserId, true);
+  }
+
   /**
    * Renovación deslizante (sliding session de 90 días):
    * Cada vez que el usuario abre la app con una sesión válida, actualizamos
@@ -188,26 +322,31 @@ export class AuthService {
       where: { id: userId, isActive: 1 },
     });
 
-    if (!usuario || !usuario.contrasenaHash || !usuario.correo) {
+    if (!usuario || !usuario.correo) {
       throw new UnauthorizedException('Usuario no encontrado.');
     }
 
-    const matches = await bcrypt.compare(
-      dto.contrasenaActual,
-      usuario.contrasenaHash,
-    );
-    if (!matches) {
-      throw new BadRequestException('La contraseña actual es incorrecta.');
-    }
-
-    const sameAsOld = await bcrypt.compare(
-      dto.nuevaContrasena,
-      usuario.contrasenaHash,
-    );
-    if (sameAsOld) {
-      throw new BadRequestException(
-        'La nueva contraseña debe ser diferente a la actual.',
+    if (usuario.contrasenaHash) {
+      if (!dto.contrasenaActual) {
+        throw new BadRequestException('Ingresa tu contraseña actual.');
+      }
+      const matches = await bcrypt.compare(
+        dto.contrasenaActual,
+        usuario.contrasenaHash,
       );
+      if (!matches) {
+        throw new BadRequestException('La contraseña actual es incorrecta.');
+      }
+
+      const sameAsOld = await bcrypt.compare(
+        dto.nuevaContrasena,
+        usuario.contrasenaHash,
+      );
+      if (sameAsOld) {
+        throw new BadRequestException(
+          'La nueva contraseña debe ser diferente a la actual.',
+        );
+      }
     }
 
     const newHash = await bcrypt.hash(dto.nuevaContrasena, 10);
@@ -341,12 +480,21 @@ export class AuthService {
     }
 
     if (usuario.contrasenaHash) {
+      if (!dto.contrasena) {
+        throw new BadRequestException(
+          'Ingresa tu contraseña para confirmar la eliminación.',
+        );
+      }
       const valid = await bcrypt.compare(dto.contrasena, usuario.contrasenaHash);
       if (!valid) {
         throw new BadRequestException(
           'La contraseña ingresada es incorrecta. No se eliminó la cuenta.',
         );
       }
+    } else if ((dto.confirmacion || '').trim().toUpperCase() !== 'ELIMINAR') {
+      throw new BadRequestException(
+        'Escribe ELIMINAR para confirmar el borrado definitivo de tu cuenta.',
+      );
     }
 
     const now = new Date();
@@ -495,6 +643,8 @@ export class AuthService {
         onboardingCompleto: Boolean(usuario.onboardingCompleto),
         ultimoAcceso: usuario.ultimoAcceso,
         terminosVersion: usuario.terminosVersion ?? null,
+        tieneContrasena: Boolean(usuario.contrasenaHash),
+        tieneGoogle: Boolean(usuario.googleId),
       },
       negocio: negocio
         ? {

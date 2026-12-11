@@ -20,6 +20,7 @@
     "@capacitor/filesystem": "^8.1.6",
     "@capacitor/share": "^8.0.3",
     "@capacitor/status-bar": "^8.0.4",
+    "@capgo/capacitor-social-login": "^8.7.13",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.77.0",
     "pdfjs-dist": "^6.5.438",

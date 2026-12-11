@@ -44,11 +44,26 @@ export class LoginDto {
   contrasena: string;
 }
 
-export class ChangePasswordDto {
+export class GoogleLoginDto {
   @IsString()
-  @MinLength(1, { message: 'Ingresa tu contraseña actual.' })
+  @MinLength(10, { message: 'Token de Google inválido.' })
+  idToken: string;
+
+  @IsOptional()
+  @IsBoolean()
+  aceptaTerminos?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  terminosVersion?: string;
+}
+
+export class ChangePasswordDto {
+  @IsOptional()
+  @IsString()
   @MaxLength(100)
-  contrasenaActual: string;
+  contrasenaActual?: string;
 
   @IsString()
   @MinLength(8, { message: 'La nueva contraseña debe tener al menos 8 caracteres.' })
@@ -78,8 +93,13 @@ export class ResetPasswordDto {
 }
 
 export class DeleteAccountDto {
+  @IsOptional()
   @IsString()
-  @MinLength(1, { message: 'Ingresa tu contraseña para confirmar la eliminación.' })
   @MaxLength(100)
-  contrasena: string;
+  contrasena?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  confirmacion?: string;
 }

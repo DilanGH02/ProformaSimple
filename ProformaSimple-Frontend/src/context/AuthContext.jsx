@@ -108,6 +108,12 @@ export function AuthProvider({ children }) {
     return data
   }
 
+  const loginWithGoogle = async (idToken) => {
+    const data = await authApi.loginWithGoogle(idToken)
+    setSession(data)
+    return data
+  }
+
   const register = async (correo, contrasena, nombreNegocio, aceptaTerminos = true) => {
     const data = await authApi.register(correo, contrasena, nombreNegocio, aceptaTerminos)
     setSession(data)
@@ -119,8 +125,8 @@ export function AuthProvider({ children }) {
     setSession(null)
   }
 
-  const deleteAccount = async (contrasena) => {
-    const res = await authApi.deleteAccount(contrasena)
+  const deleteAccount = async (payload) => {
+    const res = await authApi.deleteAccount(payload)
     setSession(null)
     return res
   }
@@ -154,6 +160,7 @@ export function AuthProvider({ children }) {
         isAuthenticated: Boolean(session?.usuario),
         loading,
         login,
+        loginWithGoogle,
         register,
         logout,
         deleteAccount,

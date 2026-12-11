@@ -20,8 +20,9 @@ import { authApi } from '../../services/profabApi.js'
 const MIN_PASSWORD_LENGTH = 8
 
 export default function NegocioCuentaTab({ onToast }) {
-  const { usuario, deleteAccount } = useAuth()
+  const { usuario, deleteAccount, refreshSession } = useAuth()
   const navigate = useNavigate()
+  const tieneContrasena = usuario?.tieneContrasena !== false
 
   const [appVersion, setAppVersion] = useState('1.0.0')
   const [contrasenaActual, setContrasenaActual] = useState('')
@@ -33,6 +34,7 @@ export default function NegocioCuentaTab({ onToast }) {
 
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
+  const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [showDeletePassword, setShowDeletePassword] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
@@ -46,7 +48,7 @@ export default function NegocioCuentaTab({ onToast }) {
   }, [])
 
   const handleChangePassword = async () => {
-    if (!contrasenaActual) {
+    if (tieneContrasena && !contrasenaActual) {
       onToast?.({ type: 'error', message: 'Ingresa tu contraseña actual.' })
       return
     }
@@ -65,12 +67,13 @@ export default function NegocioCuentaTab({ onToast }) {
     setSavingPassword(true)
     try {
       const res = await authApi.changePassword({
-        contrasenaActual,
+        ...(tieneContrasena ? { contrasenaActual } : {}),
         nuevaContrasena,
       })
       setContrasenaActual('')
       setNuevaContrasena('')
       setConfirmarNueva('')
+      await refreshSession()
       onToast?.({
         type: 'success',
         message: res?.message || 'Contraseña actualizada correctamente.',
@@ -86,14 +89,22 @@ export default function NegocioCuentaTab({ onToast }) {
   }
 
   const handleConfirmDeleteAccount = async () => {
-    if (!deletePassword) {
+    if (tieneContrasena && !deletePassword) {
       setDeleteError('Ingresa tu contraseña para confirmar.')
+      return
+    }
+    if (!tieneContrasena && deleteConfirmText.trim().toUpperCase() !== 'ELIMINAR') {
+      setDeleteError('Escribe ELIMINAR para confirmar.')
       return
     }
     setDeleteError('')
     setDeleting(true)
     try {
-      await deleteAccount(deletePassword)
+      await deleteAccount(
+        tieneContrasena
+          ? { contrasena: deletePassword }
+          : { confirmacion: deleteConfirmText.trim() },
+      )
       navigate('/login', { replace: true })
     } catch (err) {
       setDeleteError(err.message || 'No se pudo eliminar la cuenta.')
@@ -139,42 +150,44 @@ export default function NegocioCuentaTab({ onToast }) {
         </div>
       </section>
 
-      {/* Cambio de contraseña */}
+      {/* Cambio o creación de contraseña */}
       <section className="profab-card p-4 sm:p-6 space-y-4">
         <div className="flex items-center gap-2">
           <KeyRound className="w-4 h-4 text-[var(--salcot-text-muted)]" />
           <h2 className="text-sm sm:text-base font-extrabold text-[var(--salcot-text)]">
-            Cambiar contraseña
+            {tieneContrasena ? 'Cambiar contraseña' : 'Crear contraseña de respaldo'}
           </h2>
         </div>
 
         <div className="salcot-group">
-          <div className="salcot-group-row">
-            <div className="salcot-cell">
-              <label className="salcot-cell-label" htmlFor="account-current-pwd">
-                Contraseña actual
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  id="account-current-pwd"
-                  type={showCurrent ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={contrasenaActual}
-                  onChange={(e) => setContrasenaActual(e.target.value)}
-                  placeholder="••••••••"
-                  className="salcot-cell-input flex-1"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCurrent((prev) => !prev)}
-                  aria-label={showCurrent ? 'Ocultar' : 'Ver'}
-                  className="p-1 text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] cursor-pointer"
-                >
-                  {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+          {tieneContrasena && (
+            <div className="salcot-group-row">
+              <div className="salcot-cell">
+                <label className="salcot-cell-label" htmlFor="account-current-pwd">
+                  Contraseña actual
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="account-current-pwd"
+                    type={showCurrent ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={contrasenaActual}
+                    onChange={(e) => setContrasenaActual(e.target.value)}
+                    placeholder="••••••••"
+                    className="salcot-cell-input flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrent((prev) => !prev)}
+                    aria-label={showCurrent ? 'Ocultar' : 'Ver'}
+                    className="p-1 text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] cursor-pointer"
+                  >
+                    {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           <div className="salcot-group-row">
             <div className="salcot-cell">
@@ -301,6 +314,7 @@ export default function NegocioCuentaTab({ onToast }) {
           type="button"
           onClick={() => {
             setDeletePassword('')
+            setDeleteConfirmText('')
             setDeleteError('')
             setShowDeleteModal(true)
           }}
@@ -335,8 +349,10 @@ export default function NegocioCuentaTab({ onToast }) {
               </h3>
               <p className="text-xs sm:text-sm text-[var(--salcot-text-muted)] leading-relaxed">
                 Perderás acceso a <strong className="text-[var(--salcot-text)]">{usuario?.correo}</strong>{' '}
-                y a todas tus cotizaciones, clientes y saldos guardados. Para confirmar, escribe tu
-                contraseña actual.
+                y a todas tus cotizaciones, clientes y saldos guardados.{' '}
+                {tieneContrasena
+                  ? 'Para confirmar, escribe tu contraseña actual.'
+                  : 'Para confirmar, escribe la palabra ELIMINAR.'}
               </p>
             </div>
 
@@ -347,34 +363,48 @@ export default function NegocioCuentaTab({ onToast }) {
             )}
 
             <div className="salcot-group">
-              <div className="salcot-cell">
-                <label className="salcot-cell-label" htmlFor="confirm-delete-pwd">
-                  Tu contraseña
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    id="confirm-delete-pwd"
-                    type={showDeletePassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    value={deletePassword}
-                    onChange={(e) => setDeletePassword(e.target.value)}
-                    placeholder="Ingresa tu contraseña"
-                    className="salcot-cell-input flex-1"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowDeletePassword((prev) => !prev)}
-                    aria-label={showDeletePassword ? 'Ocultar' : 'Ver'}
-                    className="p-1 text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] cursor-pointer"
-                  >
-                    {showDeletePassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
+              {tieneContrasena ? (
+                <div className="salcot-cell">
+                  <label className="salcot-cell-label" htmlFor="confirm-delete-pwd">
+                    Tu contraseña
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="confirm-delete-pwd"
+                      type={showDeletePassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={deletePassword}
+                      onChange={(e) => setDeletePassword(e.target.value)}
+                      placeholder="Ingresa tu contraseña"
+                      className="salcot-cell-input flex-1"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowDeletePassword((prev) => !prev)}
+                      aria-label={showDeletePassword ? 'Ocultar' : 'Ver'}
+                      className="p-1 text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] cursor-pointer"
+                    >
+                      {showDeletePassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <label className="salcot-cell cursor-text" htmlFor="confirm-delete-word">
+                  <span className="salcot-cell-label">Escribe ELIMINAR</span>
+                  <input
+                    id="confirm-delete-word"
+                    type="text"
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="ELIMINAR"
+                    className="salcot-cell-input uppercase"
+                  />
+                </label>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 pt-1">

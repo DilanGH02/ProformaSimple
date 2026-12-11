@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -14,12 +14,36 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
 import { useTheme } from '../hooks/useTheme.js'
+import { preloadGoogleAuth, signInWithGoogle } from '../services/googleAuth.js'
 import { authApi } from '../services/profabApi.js'
 
 const MIN_PASSWORD_LENGTH = 8
 
+function GoogleMark() {
+  return (
+    <svg className="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.38-2.29v-3.1H1.28a12 12 0 0 0 0 10.78l4-3.1Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  )
+}
+
 export default function AuthPage() {
-  const { login, register } = useAuth()
+  const { login, loginWithGoogle, register } = useAuth()
   const { isDark, toggleTheme } = useTheme()
   const navigate = useNavigate()
 
@@ -37,8 +61,34 @@ export default function AuthPage() {
   const [codigoReset, setCodigoReset] = useState('')
 
   const [submitting, setSubmitting] = useState(false)
+  const [googleSubmitting, setGoogleSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    preloadGoogleAuth()
+  }, [])
+
+  const handleGoogleSignIn = async () => {
+    setError('')
+    setNotice('')
+    setGoogleSubmitting(true)
+    try {
+      const result = await signInWithGoogle()
+      if (result?.cancelled) return
+
+      const data = await loginWithGoogle(result.idToken)
+      if (data?.usuario?.onboardingCompleto) {
+        navigate('/', { replace: true })
+      } else {
+        navigate('/onboarding', { replace: true })
+      }
+    } catch (err) {
+      setError(err.message || 'No se pudo iniciar sesión con Google.')
+    } finally {
+      setGoogleSubmitting(false)
+    }
+  }
 
   const switchMode = (nextMode) => {
     setMode(nextMode)
@@ -204,6 +254,35 @@ export default function AuthPage() {
             {notice && (
               <div className="rounded-2xl bg-emerald-500/12 border border-emerald-500/25 px-4 py-3 text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 font-medium">
                 {notice}
+              </div>
+            )}
+
+            {/* Acceso rápido con Google en Login y Registro */}
+            {mode !== 'forgot' && (
+              <div className="space-y-4">
+                <button
+                  type="button"
+                  disabled={googleSubmitting || submitting}
+                  onClick={handleGoogleSignIn}
+                  className="w-full h-11 flex items-center justify-center gap-2.5 px-5 rounded-full bg-[var(--salcot-surface)] sm:bg-[var(--salcot-surface-2)] hover:bg-[var(--salcot-surface-hover)] border border-[var(--salcot-border-strong)] text-[var(--salcot-text)] text-sm font-bold transition cursor-pointer disabled:opacity-60 shadow-xs"
+                >
+                  {googleSubmitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <GoogleMark />
+                  )}
+                  <span>
+                    {googleSubmitting ? 'Conectando con Google...' : 'Continuar con Google'}
+                  </span>
+                </button>
+
+                <div className="flex items-center gap-3">
+                  <span className="h-px flex-1 bg-[var(--salcot-border)]" />
+                  <span className="text-[11px] font-semibold text-[var(--salcot-text-muted)]">
+                    o con tu correo
+                  </span>
+                  <span className="h-px flex-1 bg-[var(--salcot-border)]" />
+                </div>
               </div>
             )}
 

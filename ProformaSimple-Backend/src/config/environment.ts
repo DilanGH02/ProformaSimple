@@ -11,6 +11,7 @@ export interface Environment {
   dbSsl: boolean;
   jwtSecret: string;
   jwtExpiresIn: string;
+  googleClientId: string;
   resendApiKey: string;
   mailFrom: string;
   r2AccountId: string;
@@ -68,6 +69,7 @@ export function validateEnvironment(
     dbSsl: String(values.DB_SSL ?? 'false').toLowerCase() === 'true',
     jwtSecret,
     jwtExpiresIn: String(values.JWT_EXPIRES_IN ?? '90d'),
+    googleClientId: String(values.GOOGLE_CLIENT_ID ?? '').trim(),
     resendApiKey: String(values.RESEND_API_KEY ?? '').trim(),
     mailFrom: String(values.MAIL_FROM ?? 'Salcot <no-reply@salcot.app>').trim(),
     r2AccountId,
