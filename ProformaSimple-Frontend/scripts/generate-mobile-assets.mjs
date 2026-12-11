@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
@@ -6,52 +6,122 @@ import sharp from 'sharp'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const rootDir = path.resolve(__dirname, '..')
 const assetsDir = path.join(rootDir, 'assets')
-const iconSvgPath = path.join(rootDir, 'public', 'salcot-icon.svg')
+const publicDir = path.join(rootDir, 'public')
+const sourceLogoPath = path.join(assetsDir, 'source-logo.png')
 
 mkdirSync(assetsDir, { recursive: true })
+mkdirSync(publicDir, { recursive: true })
 
-const iconSvg = readFileSync(iconSvgPath)
+const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 }
+const WHITE = { r: 255, g: 255, b: 255, alpha: 1 }
+const OBSIDIAN = { r: 9, g: 9, b: 13, alpha: 1 }
 
-const bgSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="bg" x1="128" y1="960" x2="896" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#190833"/>
-      <stop offset="55%" stop-color="#3B1278"/>
-      <stop offset="100%" stop-color="#5B21B6"/>
-    </linearGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-</svg>`)
+// 1. Limpiar píxeles fantasma casi invisibles (alpha <= 4) para que trim recorte exactamente al ícono 3D
+const { data, info } = await sharp(sourceLogoPath)
+  .ensureAlpha()
+  .raw()
+  .toBuffer({ resolveWithObject: true })
 
-const fgSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
-  <defs>
-    <linearGradient id="em" x1="360" y1="760" x2="720" y2="450" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10B981"/>
-      <stop offset="100%" stop-color="#34D399"/>
-    </linearGradient>
-  </defs>
-  <g transform="translate(212 212) scale(4.6875)">
-    <path d="M28 22H88L100 34V40H48V55H67L53 73H28V22Z" fill="#FFFFFF"/>
-    <path d="M100 106H40L28 94V88H80V73H61L75 55H100V106Z" fill="url(#em)"/>
-  </g>
-</svg>`)
+for (let i = 3; i < data.length; i += 4) {
+  if (data[i] <= 4) {
+    data[i - 3] = 0
+    data[i - 2] = 0
+    data[i - 1] = 0
+    data[i] = 0
+  }
+}
 
-await sharp(iconSvg).resize(1024, 1024).png().toFile(path.join(assetsDir, 'icon-only.png'))
-await sharp(bgSvg).resize(1024, 1024).png().toFile(path.join(assetsDir, 'icon-background.png'))
-await sharp(fgSvg).resize(1024, 1024).png().toFile(path.join(assetsDir, 'icon-foreground.png'))
+const trimmedTransparent = await sharp(data, {
+  raw: { width: info.width, height: info.height, channels: 4 },
+})
+  .trim()
+  .png()
+  .toBuffer()
 
-const logoForSplash = await sharp(iconSvg).resize(640, 640).png().toBuffer()
+// Helper: coloca el logo 3D TRANSPARENTE centrado sobre fondo transparente
+async function createTransparentLogo(canvasSize, logoRatio) {
+  const logoSize = Math.round(canvasSize * logoRatio)
+  const resized = await sharp(trimmedTransparent)
+    .resize(logoSize, logoSize, { fit: 'contain', background: TRANSPARENT })
+    .png()
+    .toBuffer()
 
-const splashBase = sharp({
-  create: {
-    width: 2732,
-    height: 2732,
-    channels: 4,
-    background: { r: 25, g: 14, b: 45, alpha: 1 },
-  },
-}).composite([{ input: logoForSplash, gravity: 'center' }])
+  return sharp({
+    create: {
+      width: canvasSize,
+      height: canvasSize,
+      channels: 4,
+      background: TRANSPARENT,
+    },
+  })
+    .composite([{ input: resized, gravity: 'center' }])
+    .png()
+    .toBuffer()
+}
 
-await splashBase.clone().png().toFile(path.join(assetsDir, 'splash.png'))
-await splashBase.clone().png().toFile(path.join(assetsDir, 'splash-dark.png'))
+// Helper: coloca el logo 3D sobre fondo sólido (blanco para ícono APK / negro u oscuro para splash)
+async function createSolidLogo(canvasSize, logoRatio, background) {
+  const logoSize = Math.round(canvasSize * logoRatio)
+  const resized = await sharp(trimmedTransparent)
+    .resize(logoSize, logoSize, { fit: 'contain', background: TRANSPARENT })
+    .png()
+    .toBuffer()
 
-console.log('Assets PNG de Salcot generados en assets/')
+  return sharp({
+    create: {
+      width: canvasSize,
+      height: canvasSize,
+      channels: 4,
+      background,
+    },
+  })
+    .composite([{ input: resized, gravity: 'center' }])
+    .png()
+    .toBuffer()
+}
+
+// 2. Logo transparente para toda la app (topbar, login, onboarding, splash web) -> los huecos toman el fondo real!
+const webTransparent512 = await createTransparentLogo(512, 0.96)
+await sharp(webTransparent512).toFile(path.join(publicDir, 'salcot-logo.png'))
+
+// Íconos PWA / favicon con fondo blanco limpio
+const pwa512 = await createSolidLogo(512, 0.86, WHITE)
+const pwa192 = await createSolidLogo(192, 0.86, WHITE)
+await sharp(pwa512).toFile(path.join(publicDir, 'salcot-icon-512.png'))
+await sharp(pwa192).toFile(path.join(publicDir, 'salcot-icon-192.png'))
+
+// 3. Íconos nativos Android (assets/): fondo blanco + foreground transparente GRANDE
+await sharp(await createSolidLogo(1024, 0.86, WHITE)).toFile(path.join(assetsDir, 'icon-only.png'))
+
+await sharp({
+  create: { width: 1024, height: 1024, channels: 4, background: WHITE },
+})
+  .png()
+  .toFile(path.join(assetsDir, 'icon-background.png'))
+
+// Foreground 100% transparente con el logo grande (90% del lienzo)
+await sharp(await createTransparentLogo(1024, 0.9)).toFile(
+  path.join(assetsDir, 'icon-foreground.png'),
+)
+
+// 4. Splash Screen nativo (2732x2732): logo 3D TRANSPARENTE flotando directo sobre blanco o negro #09090D
+const splashLogo = await sharp(trimmedTransparent)
+  .resize(620, 620, { fit: 'contain', background: TRANSPARENT })
+  .png()
+  .toBuffer()
+
+await sharp({
+  create: { width: 2732, height: 2732, channels: 4, background: WHITE },
+})
+  .composite([{ input: splashLogo, gravity: 'center' }])
+  .png()
+  .toFile(path.join(assetsDir, 'splash.png'))
+
+await sharp({
+  create: { width: 2732, height: 2732, channels: 4, background: OBSIDIAN },
+})
+  .composite([{ input: splashLogo, gravity: 'center' }])
+  .png()
+  .toFile(path.join(assetsDir, 'splash-dark.png'))
+
+console.log('Logo 3D transparente + íconos grandes Android + splash claro/oscuro generados')

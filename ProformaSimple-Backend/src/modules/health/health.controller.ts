@@ -14,6 +14,19 @@ export class HealthController {
     };
   }
 
+  @Get('version')
+  getAppVersion() {
+    return {
+      latestVersion: (process.env.APP_LATEST_VERSION || '1.0.0').trim(),
+      minSupportedVersion: (process.env.APP_MIN_VERSION || '1.0.0').trim(),
+      playStoreUrl: (
+        process.env.APP_PLAYSTORE_URL ||
+        'https://play.google.com/store/apps/details?id=com.salcot.app'
+      ).trim(),
+      releaseNotes: (process.env.APP_UPDATE_NOTES || '').trim(),
+    };
+  }
+
   @Get()
   async getHealth() {
     let database = 'down';

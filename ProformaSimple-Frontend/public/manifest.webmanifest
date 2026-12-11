@@ -4,14 +4,20 @@
   "description": "Crea cotizaciones y proformas en PDF en 30 segundos, compártelas por WhatsApp y lleva el control real de saldos y abonos.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F5F3FA",
-  "theme_color": "#3B1278",
+  "background_color": "#09090D",
+  "theme_color": "#09090D",
   "lang": "es",
   "icons": [
     {
-      "src": "/salcot-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/salcot-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/salcot-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

@@ -8,7 +8,7 @@
     "build:mobile": "vite build --mode mobile",
     "android:sync": "npm run build:mobile && npx cap sync android",
     "android:open": "npx cap open android",
-    "android:icons": "node scripts/generate-mobile-assets.mjs && npx capacitor-assets generate --android --iconBackgroundColor '#3B1278' --iconBackgroundColorDark '#190e2d' --splashBackgroundColor '#190e2d' --splashBackgroundColorDark '#190e2d'",
+    "android:icons": "node scripts/generate-mobile-assets.mjs && npx capacitor-assets generate --android --iconBackgroundColor '#FFFFFF' --iconBackgroundColorDark '#FFFFFF' --splashBackgroundColor '#FFFFFF' --splashBackgroundColorDark '#09090D'",
     "lint": "eslint .",
     "preview": "vite preview"
   },

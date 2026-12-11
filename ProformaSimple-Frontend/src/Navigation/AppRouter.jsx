@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import AppSplashScreen from '../components/common/AppSplashScreen.jsx'
+import AppUpdateChecker from '../components/common/AppUpdateChecker.jsx'
 import { AuthProvider } from '../context/AuthContext.jsx'
 import { ThemeProvider } from '../context/ThemeContext.jsx'
 import { useAuth } from '../hooks/useAuth.js'
@@ -12,21 +13,9 @@ import NegocioPage from '../pages/NegocioPage.jsx'
 import SuscripcionPage from '../pages/SuscripcionPage.jsx'
 import OnboardingPage from '../pages/OnboardingPage.jsx'
 
-function FullPageSpinner() {
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-500">
-      <img src="/salcot-icon.svg" alt="Salcot" className="w-12 h-12 shadow-sm" />
-      <div className="flex items-center gap-2 text-sm font-semibold">
-        <Loader2 className="w-4 h-4 animate-spin" />
-        Cargando Salcot...
-      </div>
-    </div>
-  )
-}
-
 function ProtectedRoute({ children, allowIncompleteOnboarding = false }) {
   const { isAuthenticated, usuario, loading } = useAuth()
-  if (loading) return <FullPageSpinner />
+  if (loading) return <AppSplashScreen />
   if (!isAuthenticated) return <Navigate to="/login" replace />
   if (!allowIncompleteOnboarding && !usuario?.onboardingCompleto) {
     return <Navigate to="/onboarding" replace />
@@ -36,7 +25,7 @@ function ProtectedRoute({ children, allowIncompleteOnboarding = false }) {
 
 function PublicOnlyRoute({ children }) {
   const { isAuthenticated, usuario, loading } = useAuth()
-  if (loading) return <FullPageSpinner />
+  if (loading) return <AppSplashScreen />
   if (isAuthenticated) {
     return <Navigate to={usuario?.onboardingCompleto ? '/' : '/onboarding'} replace />
   }
@@ -47,6 +36,7 @@ export default function AppRouter() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <AppUpdateChecker />
         <BrowserRouter>
           <Routes>
             <Route

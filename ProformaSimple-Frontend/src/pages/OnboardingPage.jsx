@@ -311,9 +311,9 @@ export default function OnboardingPage() {
         <div className="profab-frame mx-auto h-14 sm:h-16 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src="/salcot-icon.svg"
+              src="/salcot-logo.png"
               alt="Salcot"
-              className="ob-control w-8 h-8 shrink-0 ring-1 ring-white/20"
+              className="w-9 h-9 shrink-0 object-contain"
             />
             <div className="min-w-0">
               <span className="text-base sm:text-lg tracking-tight leading-none">
@@ -411,11 +411,11 @@ export default function OnboardingPage() {
                     Saldos y Cotizaciones sin enredos
                   </div>
 
-                  <div className="ob-card w-16 h-16 bg-gradient-to-br from-[#3B1278] via-[#5B21B6] to-[#6D28D9] p-3 mx-auto shadow-md flex items-center justify-center">
+                  <div className="w-20 h-20 mx-auto flex items-center justify-center">
                     <img
-                      src="/salcot-icon.svg"
+                      src="/salcot-logo.png"
                       alt="Salcot"
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-contain drop-shadow-md"
                     />
                   </div>
 

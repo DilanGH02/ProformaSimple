@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   FilePlus2,
@@ -23,6 +23,8 @@ export default function MainLayout() {
   const { negocio, suscripcion, usuario, logout } = useAuth()
   const { isDark, toggleTheme } = useTheme()
   const navigate = useNavigate()
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
 
   const esPro = suscripcion?.plan === 'PRO'
   const usados = Number(suscripcion?.documentosUsadosMes ?? 0)
@@ -33,9 +35,15 @@ export default function MainLayout() {
     .slice(0, 2)
     .toUpperCase()
 
-  const handleLogout = async () => {
-    await logout()
-    navigate('/login', { replace: true })
+  const handleConfirmLogout = async () => {
+    setLoggingOut(true)
+    try {
+      await logout()
+      navigate('/login', { replace: true })
+    } finally {
+      setLoggingOut(false)
+      setShowLogoutConfirm(false)
+    }
   }
 
   return (
@@ -51,9 +59,9 @@ export default function MainLayout() {
               className="flex items-center gap-2.5 min-w-0 cursor-pointer group"
             >
               <img
-                src="/salcot-icon.svg"
+                src="/salcot-logo.png"
                 alt="Salcot"
-                className="w-8 h-8 rounded-xl shadow-sm ring-1 ring-black/10 dark:ring-white/15 group-hover:scale-105 transition"
+                className="w-9 h-9 object-contain group-hover:scale-105 transition"
               />
               <span className="text-lg sm:text-xl tracking-tight leading-none font-extrabold text-[var(--salcot-text)]">
                 Sal<span className="text-[var(--salcot-emerald)]">cot</span>
@@ -122,7 +130,7 @@ export default function MainLayout() {
 
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={() => setShowLogoutConfirm(true)}
                 title="Cerrar sesión"
                 aria-label="Cerrar sesión"
                 className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--salcot-text-muted)] hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer"
@@ -230,6 +238,55 @@ export default function MainLayout() {
           </NavLink>
         </div>
       </nav>
+      {/* MODAL DE CONFIRMACIÓN PARA CERRAR SESIÓN */}
+      {showLogoutConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-confirm-title"
+          onClick={() => !loggingOut && setShowLogoutConfirm(false)}
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl bg-[var(--salcot-surface)] border border-[var(--salcot-border-strong)] p-5 sm:p-6 shadow-2xl space-y-4"
+          >
+            <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--salcot-border-strong)] mx-auto -mt-1" />
+
+            <div className="space-y-1.5">
+              <h2
+                id="logout-confirm-title"
+                className="text-lg font-extrabold text-[var(--salcot-text)]"
+              >
+                ¿Cerrar sesión?
+              </h2>
+              <p className="text-xs sm:text-sm text-[var(--salcot-text-muted)] leading-relaxed">
+                Saldrás de <strong className="text-[var(--salcot-text)]">{negocio?.nombre || usuario?.correo}</strong>.
+                Podrás volver a entrar cuando quieras con tu correo y contraseña.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={() => setShowLogoutConfirm(false)}
+                className="py-2.5 px-4 rounded-xl salcot-btn-secondary text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={handleConfirmLogout}
+                className="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer disabled:opacity-60"
+              >
+                {loggingOut ? 'Saliendo...' : 'Cerrar sesión'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -8,6 +8,16 @@ export function isNativeApp() {
   return Capacitor.isNativePlatform()
 }
 
+export async function getNativeAppVersion() {
+  if (!isNativeApp()) return null
+  try {
+    const info = await App.getInfo()
+    return info?.version || null
+  } catch {
+    return null
+  }
+}
+
 function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
