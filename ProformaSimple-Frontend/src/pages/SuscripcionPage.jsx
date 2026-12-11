@@ -84,7 +84,7 @@ export default function SuscripcionPage() {
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-[#240B4C] via-[#3B1278] to-[#5B21B6] text-white p-6 space-y-4 shadow-md">
+        <div className="profab-pro-card bg-gradient-to-br from-[#240B4C] via-[#3B1278] to-[#5B21B6] text-white p-6 space-y-4 shadow-md">
           <div className="flex items-center justify-between">
             <div className="inline-flex items-center gap-2 text-amber-300 text-xs font-bold uppercase tracking-wider">
               <Sparkles className="w-4 h-4" /> Salcot Pro

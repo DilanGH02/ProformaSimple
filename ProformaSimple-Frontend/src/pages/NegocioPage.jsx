@@ -243,7 +243,7 @@ export default function NegocioPage() {
         onClose={() => setPreviewUrl('')}
       />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="hidden md:flex sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 sm:w-12 sm:h-12 bg-violet-100 text-[#65218d] flex items-center justify-center shrink-0">
             <Store aria-hidden="true" className="h-5 w-5 sm:h-6 sm:w-6" />

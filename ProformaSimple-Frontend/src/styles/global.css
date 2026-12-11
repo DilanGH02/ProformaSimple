@@ -18,6 +18,18 @@
     border-radius: 9999px !important;
   }
 
+  /* Bordes redondeados en todos los cards del sistema */
+  .profab-card,
+  .profab-pro-card,
+  .history-metric,
+  .history-table-panel {
+    border-radius: 0.875rem !important;
+  }
+
+  .history-table-panel {
+    overflow: hidden;
+  }
+
   /* Bordes redondeados selectivos solo dentro del Onboarding */
   .onboarding-page .ob-card,
   .onboarding-page .profab-card {
