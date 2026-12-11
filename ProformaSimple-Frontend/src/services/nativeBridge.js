@@ -25,6 +25,14 @@ function sanitizeFileName(filename) {
   return String(filename || 'documento-salcot.pdf').replace(/[^a-zA-Z0-9._-]/g, '_')
 }
 
+export function syncNativeStatusBar(theme) {
+  if (!isNativeApp()) return
+  const isDark = theme === 'dark'
+  StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {})
+  StatusBar.setBackgroundColor({ color: isDark ? '#09090d' : '#ffffff' }).catch(() => {})
+  StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => {})
+}
+
 /**
  * Inicializa comportamientos nativos de Android/iOS cuando corre dentro de Capacitor.
  * En navegador web no ejecuta ninguna acción.
@@ -32,9 +40,8 @@ function sanitizeFileName(filename) {
 export function initNativeApp() {
   if (!isNativeApp()) return
 
-  StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {})
-  StatusBar.setBackgroundColor({ color: '#190e2d' }).catch(() => {})
-  StatusBar.setStyle({ style: Style.Dark }).catch(() => {})
+  const currentTheme = document.documentElement.dataset.theme || 'dark'
+  syncNativeStatusBar(currentTheme)
 
   App.addListener('backButton', ({ canGoBack }) => {
     const openDialog = document.querySelector('dialog[open]')

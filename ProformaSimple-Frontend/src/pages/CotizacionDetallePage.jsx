@@ -196,31 +196,32 @@ export default function CotizacionDetallePage() {
   const puedeAbonar = cotizacion.estado === 'APROBADA' && cotizacion.saldoPendiente > 0
 
   return (
-    <div className="profab-detail space-y-3.5 md:space-y-5">
+    <div className="profab-detail space-y-4 md:space-y-5">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      <div className="flex items-center justify-between gap-3">
+      {/* Barra superior de navegación y acciones */}
+      <div className="flex items-center justify-between gap-2">
         <Link
           to="/historial"
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-violet-800 hover:text-violet-950 transition"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full salcot-btn-secondary text-xs font-bold"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Volver al historial
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Historial
         </Link>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <Link
             to={`/cotizaciones/${cotizacion.id}/editar`}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-800 hover:text-violet-950 transition"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full salcot-btn-secondary text-xs font-bold"
           >
-            <Pencil className="w-3.5 h-3.5" />
+            <Pencil className="w-3.5 h-3.5 text-[var(--salcot-text-2)]" />
             Editar
           </Link>
           <button
             type="button"
             disabled={busy}
             onClick={handleEliminarCotizacion}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-rose-600 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full salcot-btn-secondary text-xs font-bold text-[var(--salcot-text-2)] hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             Eliminar
@@ -228,49 +229,45 @@ export default function CotizacionDetallePage() {
         </div>
       </div>
 
-      <section className="space-y-3.5 md:space-y-5" aria-labelledby="quotation-title">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 md:gap-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <span
-              aria-hidden="true"
-              className="h-12 w-1.5 shrink-0 bg-gradient-to-b from-[#9a58cd] to-[#42136b]"
-            />
-            <div className="min-w-0 space-y-2">
-              <h1
-                id="quotation-title"
-                className="text-2xl sm:text-4xl font-bold tracking-tight text-[#131025] wrap-break-word"
-              >
-                {cotizacion.clienteNombre}
-              </h1>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs sm:text-sm text-slate-600">
-                <span className="tabular-nums text-xs font-bold bg-violet-50 border border-violet-200 text-violet-950 px-2.5 py-1">
-                  {cotizacion.consecutivoLabel}
-                </span>
-                <StatusBadge estado={cotizacion.estado} size="md" />
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-violet-700" />
-                  Emitida el {formatDateShort(cotizacion.fechaEmision)} (válida{' '}
-                  {cotizacion.validezDias} días)
-                </span>
-                {cotizacion.clienteTelefono && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-violet-700" />
-                    {cotizacion.clienteTelefono}
-                  </span>
-                )}
-              </div>
-              <p className="text-xs font-medium text-slate-600">
-                PDF actual: {docMeta.tituloCorto} · Plantilla:{' '}
-                <strong className="text-violet-900">{snapshotTemplate.nombre}</strong>
-              </p>
+      {/* Cabecera limpia del documento */}
+      <section className="profab-card p-4 sm:p-5 space-y-4" aria-labelledby="quotation-title">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="tabular-nums text-[11px] font-extrabold rounded-md bg-[var(--salcot-surface-2)] border border-[var(--salcot-border)] text-[var(--salcot-text)] px-2 py-0.5">
+                {cotizacion.consecutivoLabel}
+              </span>
+              <StatusBadge estado={cotizacion.estado} size="sm" />
             </div>
+            <h1
+              id="quotation-title"
+              className="text-xl sm:text-3xl font-extrabold tracking-tight text-[var(--salcot-text)] wrap-break-word"
+            >
+              {cotizacion.clienteNombre}
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--salcot-text-muted)]">
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5" />
+                {formatDateShort(cotizacion.fechaEmision)} · {cotizacion.validezDias}d
+              </span>
+              {cotizacion.clienteTelefono && (
+                <span className="inline-flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5" />
+                  {cotizacion.clienteTelefono}
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] font-medium text-[var(--salcot-text-muted)]">
+              {docMeta.tituloCorto} · Plantilla{' '}
+              <strong className="text-[var(--salcot-text)]">{snapshotTemplate.nombre}</strong>
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => shareOrDownloadCotizacionPdf(cotizacion, negocio, suscripcion, true)}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 profab-btn-primary text-white text-xs font-bold shadow-sm transition cursor-pointer"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl profab-btn-primary text-white text-xs sm:text-sm font-extrabold transition cursor-pointer"
             >
               <Send className="w-4 h-4" />
               <span>Enviar PDF por WhatsApp</span>
@@ -278,26 +275,26 @@ export default function CotizacionDetallePage() {
             <button
               type="button"
               onClick={() => shareOrDownloadCotizacionPdf(cotizacion, negocio, suscripcion, false)}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-violet-50 border border-violet-300 text-violet-900 text-xs font-bold transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl salcot-btn-secondary text-xs sm:text-sm font-bold cursor-pointer"
               title="Descargar PDF"
               aria-label="Descargar PDF"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 text-[var(--salcot-text-2)]" />
               <span className="hidden sm:inline">PDF</span>
             </button>
           </div>
         </div>
-
-        <DetalleMetricas
-          cotizacion={cotizacion}
-          esSaldoActivo={esSaldoActivo}
-          pct={pct}
-          simbolo={simbolo}
-          moneda={moneda}
-        />
       </section>
 
-      <div className="grid lg:grid-cols-12 gap-3 md:gap-4 items-start">
+      <DetalleMetricas
+        cotizacion={cotizacion}
+        esSaldoActivo={esSaldoActivo}
+        pct={pct}
+        simbolo={simbolo}
+        moneda={moneda}
+      />
+
+      <div className="grid lg:grid-cols-12 gap-3.5 md:gap-4 items-start">
         <DetalleAbonosPanel
           cotizacion={cotizacion}
           esSaldoActivo={esSaldoActivo}

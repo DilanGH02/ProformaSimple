@@ -405,7 +405,7 @@ export default function TemplateCarousel({
               type="button"
               onClick={() => scrollTrack(-1)}
               aria-label="Plantilla anterior"
-              className="p-2 border border-violet-200 bg-white text-violet-900 hover:bg-violet-50 transition cursor-pointer"
+              className="w-8 h-8 rounded-full flex items-center justify-center salcot-btn-secondary cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -413,7 +413,7 @@ export default function TemplateCarousel({
               type="button"
               onClick={() => scrollTrack(1)}
               aria-label="Siguiente plantilla"
-              className="p-2 border border-violet-200 bg-white text-violet-900 hover:bg-violet-50 transition cursor-pointer"
+              className="w-8 h-8 rounded-full flex items-center justify-center salcot-btn-secondary cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -446,50 +446,50 @@ export default function TemplateCarousel({
                   onChange(tpl.codigo, tpl)
                 }
               }}
-              className={`snap-center shrink-0 ${
+              className={`snap-center shrink-0 rounded-2xl ${
                 compact
                   ? 'w-[66vw] max-w-[228px] sm:w-[240px] p-2.5'
-                  : 'w-[76vw] max-w-[265px] sm:w-[270px] p-3'
+                  : 'w-[76vw] max-w-[265px] sm:w-[270px] p-3.5'
               } flex flex-col justify-between border-2 text-left transition ${
                 locked
-                  ? 'border-slate-200 bg-slate-50/70 opacity-85 cursor-not-allowed'
+                  ? 'border-[var(--salcot-border)] bg-[var(--salcot-surface-2)] opacity-80 cursor-not-allowed'
                   : selected
-                    ? 'border-violet-700 bg-violet-50/50 shadow-md ring-2 ring-violet-600/15 cursor-pointer'
-                    : 'border-violet-200/80 bg-white hover:border-violet-400 shadow-xs cursor-pointer'
+                    ? 'border-[var(--salcot-accent)] bg-[var(--salcot-surface-2)] shadow-md ring-2 ring-[var(--salcot-accent-soft)] cursor-pointer'
+                    : 'border-[var(--salcot-border)] bg-[var(--salcot-surface)] hover:border-[var(--salcot-border-strong)] cursor-pointer'
               }`}
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <p className="text-sm font-extrabold text-slate-900 truncate">{tpl.nombre}</p>
+                      <p className="text-sm font-extrabold text-[var(--salcot-text)] truncate">{tpl.nombre}</p>
                       {tpl.esPrivada && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-violet-100 text-violet-900 px-2 py-0.5">
+                        <span className="inline-flex items-center gap-0.5 rounded-full text-[10px] font-bold bg-[var(--salcot-accent-soft)] text-[var(--salcot-accent-text)] px-2 py-0.5">
                           <Sparkles className="w-2.5 h-2.5" /> A medida
                         </span>
                       )}
                       {tpl.tier === 'PRO' && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5">
+                        <span className="inline-flex items-center gap-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 px-2 py-0.5">
                           <Crown className="w-2.5 h-2.5" /> PRO
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 truncate">{tpl.subtitulo}</p>
+                    <p className="text-[11px] text-[var(--salcot-text-muted)] truncate">{tpl.subtitulo}</p>
                   </div>
                   <span
-                    className={`w-6 h-6 shrink-0 flex items-center justify-center border transition ${
+                    className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center border transition ${
                       locked
-                        ? 'bg-slate-200 border-slate-300 text-slate-500'
+                        ? 'bg-[var(--salcot-surface-2)] border-[var(--salcot-border-strong)] text-[var(--salcot-text-muted)]'
                         : selected
-                          ? 'bg-violet-700 border-violet-700 text-white'
-                          : 'border-slate-300 bg-white text-transparent'
+                          ? 'bg-[var(--salcot-accent)] border-transparent text-white'
+                          : 'border-[var(--salcot-border-strong)] bg-[var(--salcot-surface)] text-transparent'
                     }`}
                   >
                     {locked ? <Lock className="w-3 h-3" /> : <Check className="w-3.5 h-3.5" />}
                   </span>
                 </div>
 
-                <div className="overflow-hidden border border-slate-200/80">
+                <div className="pdf-paper-preview rounded-xl overflow-hidden border border-[var(--salcot-border)]">
                   <TemplateMiniPreview
                     templateId={tpl.codigo}
                     negocio={negocio}
@@ -499,16 +499,16 @@ export default function TemplateCarousel({
                 </div>
 
                 {!compact && (
-                  <p className="text-[11px] text-slate-600 leading-snug">{tpl.descripcion}</p>
+                  <p className="text-[11px] text-[var(--salcot-text-2)] leading-snug">{tpl.descripcion}</p>
                 )}
               </div>
 
-              <div className={`${compact ? 'pt-1.5 mt-1.5' : 'pt-2 mt-2'} border-t border-violet-100 flex items-center justify-between gap-1.5`}>
+              <div className={`${compact ? 'pt-2 mt-2' : 'pt-2.5 mt-2.5'} border-t border-[var(--salcot-border)] flex items-center justify-between gap-1.5`}>
                 <div className="flex flex-wrap gap-1 min-w-0">
                   {tpl.etiquetas.slice(0, compact ? 1 : 2).map((tag) => (
                     <span
                       key={tag}
-                      className="text-[10px] font-semibold bg-violet-100/80 text-violet-900 px-1.5 py-0.5 truncate"
+                      className="text-[10px] font-bold rounded-full bg-[var(--salcot-surface-2)] border border-[var(--salcot-border)] text-[var(--salcot-text-2)] px-2 py-0.5 truncate"
                     >
                       {tag}
                     </span>
@@ -521,9 +521,9 @@ export default function TemplateCarousel({
                       e.stopPropagation()
                       onPreviewPdf(tpl.codigo)
                     }}
-                    className={`inline-flex items-center gap-1 ${
-                      compact ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'
-                    } bg-violet-700 hover:bg-violet-800 font-bold text-white cursor-pointer shrink-0 transition`}
+                    className={`inline-flex items-center gap-1 rounded-full ${
+                      compact ? 'px-2.5 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'
+                    } profab-btn-primary font-bold text-white cursor-pointer shrink-0 transition`}
                   >
                     <Eye className="w-3 h-3" />
                     {compact ? 'Ver PDF' : 'Ver PDF real'}
@@ -548,8 +548,10 @@ export default function TemplateCarousel({
                 scrollToIndex(idx)
               }}
               aria-label={`Seleccionar plantilla ${tpl.nombre}`}
-              className={`h-2 transition-all cursor-pointer ${
-                active ? 'w-6 bg-violet-700' : 'w-2 bg-violet-200 hover:bg-violet-400'
+              className={`h-2 rounded-full transition-all cursor-pointer ${
+                active
+                  ? 'w-6 bg-[var(--salcot-accent)]'
+                  : 'w-2 bg-[var(--salcot-border-strong)] hover:bg-[var(--salcot-text-muted)]'
               }`}
             />
           )

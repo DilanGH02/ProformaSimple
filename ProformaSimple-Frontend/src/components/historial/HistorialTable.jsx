@@ -16,11 +16,11 @@ export default function HistorialTable({
 
   return (
     <section className="history-table-panel hidden md:block" aria-labelledby="history-table-title">
-      <h2 id="history-table-title" className="flex items-center gap-3 px-4 py-4 text-xl font-bold">
+      <h2 id="history-table-title" className="flex items-center gap-2.5 px-5 py-4 text-base font-extrabold text-[var(--salcot-text)]">
         {vista === 'saldos' ? (
-          <Wallet aria-hidden="true" className="h-6 w-6 text-[#65218d]" />
+          <Wallet aria-hidden="true" className="h-5 w-5 text-[var(--salcot-accent-text)]" />
         ) : (
-          <FileText aria-hidden="true" className="h-6 w-6 text-[#65218d]" />
+          <FileText aria-hidden="true" className="h-5 w-5 text-[var(--salcot-accent-text)]" />
         )}
         {vista === 'saldos' ? 'Saldos reales por cobrar' : 'Historial de cotizaciones'}
       </h2>
@@ -102,7 +102,7 @@ export default function HistorialTable({
                           onClick={(e) => onQuickApprove(e, cot)}
                           title="Aprobar y pasar a Saldos"
                           aria-label={`Aprobar cotización ${cot.consecutivoLabel}`}
-                          className="p-1.5 text-emerald-700 hover:bg-emerald-100 transition cursor-pointer disabled:opacity-50"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15 transition cursor-pointer disabled:opacity-50"
                         >
                           <Check className="w-4 h-4" />
                         </button>
@@ -111,7 +111,7 @@ export default function HistorialTable({
                         to={editPath}
                         title="Editar cotización"
                         aria-label={`Editar cotización ${cot.consecutivoLabel}`}
-                        className="p-1.5 text-violet-800 hover:bg-violet-100 transition"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--salcot-accent-text)] hover:bg-[var(--salcot-accent-soft)] transition"
                       >
                         <Pencil className="w-4 h-4" />
                       </Link>
@@ -121,7 +121,7 @@ export default function HistorialTable({
                         onClick={(e) => onDelete(e, cot)}
                         title="Eliminar cotización"
                         aria-label={`Eliminar cotización ${cot.consecutivoLabel}`}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:opacity-50"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--salcot-text-muted)] hover:text-rose-500 hover:bg-rose-500/15 transition cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

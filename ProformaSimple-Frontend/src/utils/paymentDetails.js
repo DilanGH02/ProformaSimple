@@ -1,5 +1,5 @@
 export function parsePaymentDetails(value = '') {
-  const details = { sinpe: '', bank: '', account: '', holder: '', other: '' }
+  const details = { sinpe: '', sinpeName: '', bank: '', account: '', holder: '', other: '' }
   const other = []
 
   for (const line of String(value ?? '').split(/\r?\n/)) {
@@ -13,8 +13,16 @@ export function parsePaymentDetails(value = '') {
     const bankHeading = text.match(/^Banco\s+[^:]+$/i)
     const bareIban = text.match(/^[A-Z]{2}\d{2}[A-Z0-9 ]{11,30}$/i)
 
-    if (sinpe && !details.sinpe) details.sinpe = sinpe[1]
-    else if (bank && !details.bank) details.bank = bank[1]
+    if (sinpe && !details.sinpe) {
+      const sinpeRaw = sinpe[1].trim()
+      const withName = sinpeRaw.match(/^(.+?)\s*\(([^)]+)\)$/)
+      if (withName) {
+        details.sinpe = withName[1].trim()
+        details.sinpeName = withName[2].trim()
+      } else {
+        details.sinpe = sinpeRaw
+      }
+    } else if (bank && !details.bank) details.bank = bank[1]
     else if (account && !details.account) details.account = account[1]
     else if (holder && !details.holder) details.holder = holder[1]
     else if (legacyBank && !details.bank && !details.account) {
@@ -29,9 +37,26 @@ export function parsePaymentDetails(value = '') {
   return details
 }
 
-export function formatPaymentDetails({ sinpe, bank, account, holder, other }) {
+export function formatPaymentDetails({
+  sinpe = '',
+  sinpeName = '',
+  bank = '',
+  account = '',
+  holder = '',
+  other = '',
+}) {
+  const cleanSinpe = sinpe.trim()
+  const cleanSinpeName = sinpeName.trim()
+  const sinpeLine = cleanSinpe
+    ? cleanSinpeName
+      ? `SINPE M\u00f3vil: ${cleanSinpe} (${cleanSinpeName})`
+      : `SINPE M\u00f3vil: ${cleanSinpe}`
+    : cleanSinpeName
+      ? `SINPE M\u00f3vil: ${cleanSinpeName}`
+      : ''
+
   return [
-    sinpe.trim() && 'SINPE M\u00f3vil: ' + sinpe.trim(),
+    sinpeLine,
     bank.trim() && 'Banco: ' + bank.trim(),
     account.trim() && 'Cuenta: ' + account.trim(),
     holder.trim() && 'A nombre de: ' + holder.trim(),

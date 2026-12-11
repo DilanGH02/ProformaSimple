@@ -98,13 +98,13 @@ export default function PdfPreviewDialog({
       ref={dialogRef}
       aria-labelledby="pdf-preview-dialog-title"
       onClose={onClose}
-      className="fixed inset-0 m-auto w-[calc(100%-0.75rem)] sm:w-[calc(100%-2rem)] max-w-4xl bg-white text-slate-900 border border-violet-200 shadow-2xl overflow-hidden backdrop:bg-[#190e2d]/75"
+      className="fixed inset-0 m-auto w-[calc(100%-0.75rem)] sm:w-[calc(100%-2rem)] max-w-4xl rounded-2xl bg-[var(--salcot-surface)] text-[var(--salcot-text)] border border-[var(--salcot-border)] shadow-2xl overflow-hidden backdrop:bg-black/80"
     >
       {/* Barra superior: título a la izquierda, Abrir + Descargar + X siempre arriba a la derecha */}
-      <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-violet-200 px-3 sm:px-4 py-2.5 bg-violet-50/50">
+      <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-[var(--salcot-border)] px-3.5 sm:px-5 py-3 bg-[var(--salcot-surface)]">
         <h2
           id="pdf-preview-dialog-title"
-          className="text-xs sm:text-base font-extrabold text-slate-900 truncate min-w-0 flex-1"
+          className="text-xs sm:text-base font-extrabold text-[var(--salcot-text)] truncate min-w-0 flex-1"
         >
           {title}
         </h2>
@@ -115,7 +115,7 @@ export default function PdfPreviewDialog({
               <button
                 type="button"
                 onClick={handleNativeShare}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-violet-700 hover:bg-violet-800 text-white text-[11px] sm:text-xs font-bold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full profab-btn-primary text-white text-[11px] sm:text-xs font-bold transition cursor-pointer"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 <span>Compartir</span>
@@ -126,7 +126,7 @@ export default function PdfPreviewDialog({
                   href={previewUrl}
                   target="_blank"
                   rel="noopener"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-violet-700 hover:bg-violet-800 text-white text-[11px] sm:text-xs font-bold transition"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full profab-btn-primary text-white text-[11px] sm:text-xs font-bold transition"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Abrir</span>
@@ -136,7 +136,7 @@ export default function PdfPreviewDialog({
                   download={fileName}
                   aria-label="Descargar PDF"
                   title="Descargar PDF"
-                  className="inline-flex items-center gap-1 px-2 py-1.5 bg-white hover:bg-violet-50 border border-violet-300 text-violet-900 text-[11px] sm:text-xs font-bold transition"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full salcot-btn-secondary text-[11px] sm:text-xs font-bold transition"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Descargar</span>
@@ -148,7 +148,7 @@ export default function PdfPreviewDialog({
             onClick={() => dialogRef.current?.close()}
             aria-label="Cerrar vista previa"
             title="Cerrar"
-            className="p-1.5 text-violet-900 hover:bg-violet-100 cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--salcot-text-2)] hover:bg-[var(--salcot-surface-2)] cursor-pointer shrink-0 transition"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -156,7 +156,7 @@ export default function PdfPreviewDialog({
       </div>
 
       {/* Cuerpo: renderizado real en imagen/canvas compatible con Android, iOS y Desktop */}
-      <div className="h-[min(78dvh,50rem)] overflow-y-auto bg-slate-200/80 p-2.5 sm:p-5">
+      <div className="h-[min(78dvh,50rem)] overflow-y-auto bg-[var(--salcot-canvas)] p-2.5 sm:p-5">
         {isBusy ? (
           <div className="flex flex-col items-center justify-center gap-2.5 h-full text-slate-600 px-4 text-center">
             <Loader2 className="w-6 h-6 animate-spin text-violet-700" />

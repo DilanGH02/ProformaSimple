@@ -1,4 +1,4 @@
-import { Clock, Download, Eye, Loader2, Save, Send } from 'lucide-react'
+import { Calculator, Clock, Download, Eye, Loader2, Save, Send } from 'lucide-react'
 import { formatMoney, METODOS_PAGO } from '../../utils/formatters.js'
 
 export default function QuoteTotalesSidebar({
@@ -30,56 +30,71 @@ export default function QuoteTotalesSidebar({
 }) {
   return (
     <aside className="min-w-0 space-y-3 md:space-y-4">
-      <section className="profab-card p-3 sm:p-5 space-y-1.5 sm:space-y-3" aria-labelledby="quote-totals">
-        <h2 id="quote-totals" className="text-sm sm:text-xl font-bold text-[#131025]">
-          Totales
+      <section className="profab-card p-4 sm:p-5 space-y-2.5 sm:space-y-3" aria-labelledby="quote-totals">
+        <h2
+          id="quote-totals"
+          className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-[var(--salcot-text)]"
+        >
+          <Calculator className="w-4 h-4 text-[var(--salcot-text-muted)] shrink-0" />
+          <span>Resumen y totales</span>
         </h2>
 
-        <div className="quote-total-row border-t border-violet-100 py-1 md:py-2 text-xs md:text-base">
-          <span>Subtotal</span>
-          <strong>{formatMoney(subtotal, simbolo, moneda)}</strong>
+        <div className="divide-y divide-[var(--salcot-border)] text-sm">
+          <div className="quote-total-row text-[var(--salcot-text-2)]">
+            <span>Subtotal</span>
+            <strong className="text-[var(--salcot-text)]">{formatMoney(subtotal, simbolo, moneda)}</strong>
+          </div>
+
+          <div className="quote-total-row text-[var(--salcot-text-2)]">
+            <div className="flex items-center gap-2.5">
+              <span id="quote-tax-label">
+                {impuestoNombre || 'IVA'} ({impuestoPct}%)
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-labelledby="quote-tax-label"
+                aria-checked={aplicaImpuesto}
+                onClick={() => setAplicaImpuesto((v) => !v)}
+                className={`quote-switch ${
+                  aplicaImpuesto
+                    ? 'bg-[var(--salcot-accent)]'
+                    : 'bg-[var(--salcot-surface-2)] border border-[var(--salcot-border-strong)]'
+                }`}
+              >
+                <span
+                  className={`quote-switch-thumb ${aplicaImpuesto ? 'translate-x-5' : 'translate-x-1'}`}
+                />
+              </button>
+            </div>
+            <strong className="text-[var(--salcot-text)]">{formatMoney(montoImpuesto, simbolo, moneda)}</strong>
+          </div>
+
+          {otrosNum > 0 && (
+            <div className="quote-total-row text-[var(--salcot-text-2)]">
+              <span>Otros cargos</span>
+              <strong className="text-[var(--salcot-text)]">{formatMoney(otrosNum, simbolo, moneda)}</strong>
+            </div>
+          )}
         </div>
 
-        <div className="quote-total-row border-t border-violet-100 py-1 md:py-2 text-xs md:text-base">
-          <div className="flex items-center gap-2">
-            <span id="quote-tax-label">
-              {impuestoNombre || 'IVA'} ({impuestoPct}%)
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-labelledby="quote-tax-label"
-              aria-checked={aplicaImpuesto}
-              onClick={() => setAplicaImpuesto((v) => !v)}
-              className={`quote-switch ${aplicaImpuesto ? 'bg-violet-700' : 'bg-slate-300'}`}
-            >
-              <span
-                className={`quote-switch-thumb ${aplicaImpuesto ? 'translate-x-5' : 'translate-x-1'}`}
-              />
-            </button>
-          </div>
-          <strong>{formatMoney(montoImpuesto, simbolo, moneda)}</strong>
-        </div>
-
-        {otrosNum > 0 && (
-          <div className="quote-total-row border-t border-violet-100 py-1 md:py-2 text-xs md:text-base">
-            <span>Otros cargos</span>
-            <strong>{formatMoney(otrosNum, simbolo, moneda)}</strong>
-          </div>
-        )}
-
-        <div className="quote-total-row bg-[#eee6fa] px-2.5 py-1.5 md:px-3.5 md:py-2 text-base md:text-xl font-extrabold text-[#421365]">
-          <span>Total</span>
-          <span>{formatMoney(total, simbolo, moneda)}</span>
+        {/* Caja destacada de Total (sobria, sin fondo lila pastel) */}
+        <div className="rounded-xl px-4 py-3 bg-[var(--salcot-surface-2)] border border-[var(--salcot-border-strong)] flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-[var(--salcot-text-muted)]">
+            Total
+          </span>
+          <span className="text-xl sm:text-2xl font-extrabold font-mono-num text-[var(--salcot-text)]">
+            {formatMoney(total, simbolo, moneda)}
+          </span>
         </div>
 
         {!isEditing && (
-          <div className="pt-3 border-t border-violet-100 space-y-3">
+          <div className="pt-2.5 border-t border-[var(--salcot-border)] space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-bold text-slate-800">Registrar adelanto inicial</p>
-                <p className="text-xs text-slate-500">
-                  Solo si el cliente ya aprobó y dio adelanto hoy (activa el saldo real).
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[var(--salcot-text)]">Registrar adelanto inicial</p>
+                <p className="text-xs text-[var(--salcot-text-muted)]">
+                  Actívalo solo si el cliente ya aprobó y dio adelanto hoy.
                 </p>
               </div>
               <button
@@ -88,28 +103,28 @@ export default function QuoteTotalesSidebar({
                 aria-checked={tieneAdelanto}
                 aria-label="Registrar adelanto inicial"
                 onClick={() => setTieneAdelanto((v) => !v)}
-                className={`relative inline-flex h-7 w-12 items-center transition cursor-pointer ${
-                  tieneAdelanto ? 'bg-emerald-600' : 'bg-slate-200'
+                className={`quote-switch shrink-0 ${
+                  tieneAdelanto
+                    ? 'bg-[var(--salcot-accent)]'
+                    : 'bg-[var(--salcot-surface-2)] border border-[var(--salcot-border-strong)]'
                 }`}
               >
                 <span
-                  className={`inline-block h-5 w-5 transform bg-white shadow transition ${
-                    tieneAdelanto ? 'translate-x-6' : 'translate-x-1'
-                  }`}
+                  className={`quote-switch-thumb ${tieneAdelanto ? 'translate-x-5' : 'translate-x-1'}`}
                 />
               </button>
             </div>
 
             {tieneAdelanto && (
-              <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-2.5 bg-emerald-50/70 border border-emerald-200/80 p-2.5 md:p-3.5">
+              <div className="grid grid-cols-2 md:grid-cols-1 gap-2.5 rounded-xl bg-[var(--salcot-surface-2)] border border-[var(--salcot-border)] p-3.5">
                 <div className="relative">
                   <label
-                    className="block text-[11px] font-bold text-emerald-900 mb-1"
+                    className="block text-[11px] font-bold text-[var(--salcot-text-muted)] mb-1"
                     htmlFor="quote-deposit-amount"
                   >
                     Monto adelanto
                   </label>
-                  <span className="absolute left-3 bottom-2 text-xs font-bold text-emerald-700">
+                  <span className="absolute left-3 bottom-2.5 text-xs font-bold text-[var(--salcot-text-muted)]">
                     {simbolo}
                   </span>
                   <input
@@ -121,12 +136,12 @@ export default function QuoteTotalesSidebar({
                     value={adelantoMonto}
                     onChange={(e) => setAdelantoMonto(e.target.value)}
                     placeholder="0"
-                    className="w-full pl-8 pr-3 py-1.5 md:py-2 bg-white border border-emerald-200 text-sm font-mono-num font-bold text-right"
+                    className="salcot-input pl-8 pr-3 font-mono-num font-bold text-right"
                   />
                 </div>
                 <div>
                   <label
-                    className="block text-[11px] font-bold text-emerald-900 mb-1"
+                    className="block text-[11px] font-bold text-[var(--salcot-text-muted)] mb-1"
                     htmlFor="quote-deposit-method"
                   >
                     Método
@@ -135,7 +150,7 @@ export default function QuoteTotalesSidebar({
                     id="quote-deposit-method"
                     value={adelantoMetodo}
                     onChange={(e) => setAdelantoMetodo(e.target.value)}
-                    className="w-full px-2.5 md:px-3 py-1.5 md:py-2 bg-white border border-emerald-200 text-sm font-medium"
+                    className="salcot-input"
                   >
                     {METODOS_PAGO.map((m) => (
                       <option key={m.value} value={m.value}>
@@ -146,7 +161,7 @@ export default function QuoteTotalesSidebar({
                 </div>
                 <div className="col-span-2 md:col-span-1">
                   <label
-                    className="block text-[11px] font-bold text-emerald-900 mb-1"
+                    className="block text-[11px] font-bold text-[var(--salcot-text-muted)] mb-1"
                     htmlFor="quote-deposit-reference"
                   >
                     Referencia (opcional)
@@ -157,7 +172,7 @@ export default function QuoteTotalesSidebar({
                     value={adelantoReferencia}
                     onChange={(e) => setAdelantoReferencia(e.target.value)}
                     placeholder="# comprobante"
-                    className="w-full px-2.5 md:px-3 py-1.5 md:py-2 bg-white border border-emerald-200 text-sm"
+                    className="salcot-input"
                   />
                 </div>
               </div>
@@ -166,28 +181,28 @@ export default function QuoteTotalesSidebar({
         )}
 
         {!isEditing && adelantoNum > 0 && (
-          <>
-            <div className="quote-total-row text-emerald-800">
+          <div className="space-y-1.5 pt-1">
+            <div className="quote-total-row text-sm text-emerald-600 dark:text-emerald-400">
               <span>Adelanto ({adelantoMetodo})</span>
               <strong>- {formatMoney(adelantoNum, simbolo, moneda)}</strong>
             </div>
-            <div className="quote-total-row bg-[#f5f2fa] px-3.5 text-[#421365]">
+            <div className="rounded-xl px-3.5 py-2.5 bg-[var(--salcot-surface-2)] border border-[var(--salcot-border)] flex items-center justify-between text-sm font-bold text-[var(--salcot-text)]">
               <span className="flex items-center gap-2">
-                <Clock aria-hidden="true" className="h-4 w-4" /> Saldo pendiente
+                <Clock aria-hidden="true" className="h-4 w-4 text-amber-500" /> Saldo pendiente
               </span>
-              <strong>{formatMoney(saldo, simbolo, moneda)}</strong>
+              <strong className="font-mono-num">{formatMoney(saldo, simbolo, moneda)}</strong>
             </div>
-          </>
+          </div>
         )}
 
-        <div className="space-y-2 md:space-y-2.5 pt-1">
+        <div className="space-y-2.5 pt-2">
           {isEditing ? (
             <>
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => onSave(null)}
-                className="w-full flex items-center justify-center gap-2 py-2.5 md:py-3.5 px-4 md:px-5 profab-btn-primary hover:brightness-110 disabled:opacity-50 text-white text-sm font-bold shadow-sm transition cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-3 md:py-3.5 px-4 profab-btn-primary disabled:opacity-50 text-white text-sm font-extrabold cursor-pointer"
               >
                 {saving ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -198,14 +213,14 @@ export default function QuoteTotalesSidebar({
                   </>
                 )}
               </button>
-              <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-2.5">
+              <div className="grid grid-cols-2 md:grid-cols-1 gap-2">
                 <button
                   type="button"
                   disabled={saving}
                   onClick={() => onSave(true)}
-                  className="w-full flex items-center justify-center gap-1.5 md:gap-2 py-2.5 md:py-3 px-2.5 md:px-4 bg-white hover:bg-violet-50 disabled:opacity-50 text-violet-900 border border-violet-300 text-xs md:text-sm font-bold transition cursor-pointer"
+                  className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 salcot-btn-secondary disabled:opacity-50 text-xs md:text-sm font-bold cursor-pointer"
                 >
-                  <Send className="w-4 h-4 shrink-0" />
+                  <Send className="w-4 h-4 shrink-0 text-[var(--salcot-text-2)]" />
                   <span className="truncate">
                     <span className="md:hidden">Reenviar PDF</span>
                     <span className="hidden md:inline">Guardar y reenviar PDF</span>
@@ -214,9 +229,9 @@ export default function QuoteTotalesSidebar({
                 <button
                   type="button"
                   onClick={onPreview}
-                  className="w-full flex items-center justify-center gap-1.5 md:gap-2 py-2.5 md:py-3 px-2.5 md:px-4 bg-white hover:bg-violet-50 text-violet-900 border border-violet-300 text-xs md:text-sm font-bold transition cursor-pointer"
+                  className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 salcot-btn-secondary text-xs md:text-sm font-bold cursor-pointer"
                 >
-                  <Eye aria-hidden="true" className="w-4 h-4 shrink-0" />
+                  <Eye aria-hidden="true" className="w-4 h-4 shrink-0 text-[var(--salcot-text-2)]" />
                   <span className="truncate">
                     <span className="md:hidden">Vista previa</span>
                     <span className="hidden md:inline">Vista previa del PDF</span>
@@ -230,42 +245,52 @@ export default function QuoteTotalesSidebar({
                 type="button"
                 disabled={saving || esLimiteAlcanzado}
                 onClick={() => onSave(true)}
-                className="w-full flex items-center justify-center gap-2 py-2.5 md:py-3.5 px-4 md:px-5 profab-btn-primary hover:brightness-110 disabled:opacity-50 text-white text-sm font-bold shadow-sm transition cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-3 md:py-3.5 px-4 profab-btn-primary disabled:opacity-50 text-white text-sm font-extrabold cursor-pointer"
               >
                 {saving ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>Guardar y enviar PDF por WhatsApp</span>
+                    <span>Guardar y enviar por WhatsApp</span>
                   </>
                 )}
               </button>
 
-              <div className="grid grid-cols-2 md:grid-cols-1 gap-2 md:gap-2.5">
-                <button
-                  type="button"
-                  disabled={saving || esLimiteAlcanzado}
-                  onClick={() => onSave(false)}
-                  className="w-full flex items-center justify-center gap-1.5 md:gap-2 py-2.5 md:py-3 px-2.5 md:px-4 bg-white hover:bg-violet-50 disabled:opacity-50 text-violet-900 border border-violet-300 text-xs md:text-sm font-bold transition cursor-pointer"
-                >
-                  <Download className="w-4 h-4 shrink-0" />
-                  <span className="truncate">
-                    <span className="md:hidden">Descargar PDF</span>
-                    <span className="hidden md:inline">Guardar y solo descargar PDF</span>
-                  </span>
-                </button>
-
+              <div className="grid grid-cols-2 md:grid-cols-1 gap-2">
+                {/* En móvil: Vista previa a la izquierda y Guardar (sin descargar PDF) a la derecha. En PC: Guardar y descargar PDF arriba y Vista previa abajo */}
                 <button
                   type="button"
                   onClick={onPreview}
-                  className="w-full flex items-center justify-center gap-1.5 md:gap-2 py-2.5 md:py-3 px-2.5 md:px-4 bg-white hover:bg-violet-50 text-violet-900 border border-violet-300 text-xs md:text-sm font-bold transition cursor-pointer"
+                  className="order-1 md:order-2 w-full flex items-center justify-center gap-1.5 py-2.5 px-3 salcot-btn-secondary text-xs md:text-sm font-bold cursor-pointer"
                 >
-                  <Eye aria-hidden="true" className="w-4 h-4 shrink-0" />
+                  <Eye aria-hidden="true" className="w-4 h-4 shrink-0 text-[var(--salcot-text-2)]" />
                   <span className="truncate">
                     <span className="md:hidden">Vista previa</span>
                     <span className="hidden md:inline">Vista previa del PDF</span>
                   </span>
+                </button>
+
+                {/* Móvil: Guardar (solo guarda, muestra éxito y lleva a Saldos) */}
+                <button
+                  type="button"
+                  disabled={saving || esLimiteAlcanzado}
+                  onClick={() => onSave(false, { mobileSaveOnly: true })}
+                  className="md:hidden order-2 w-full flex items-center justify-center gap-1.5 py-2.5 px-3 salcot-btn-secondary disabled:opacity-50 text-xs font-bold cursor-pointer"
+                >
+                  <Save className="w-4 h-4 shrink-0 text-[var(--salcot-text-2)]" />
+                  <span className="truncate">Guardar</span>
+                </button>
+
+                {/* PC: Guardar y descargar PDF (comportamiento original de escritorio) */}
+                <button
+                  type="button"
+                  disabled={saving || esLimiteAlcanzado}
+                  onClick={() => onSave(false)}
+                  className="hidden md:flex order-1 w-full items-center justify-center gap-1.5 py-2.5 px-3 salcot-btn-secondary disabled:opacity-50 text-sm font-bold cursor-pointer"
+                >
+                  <Download className="w-4 h-4 shrink-0 text-[var(--salcot-text-2)]" />
+                  <span className="truncate">Guardar y descargar PDF</span>
                 </button>
               </div>
             </>

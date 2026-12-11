@@ -10,6 +10,18 @@ export const COUNTRY_PRESETS = [
   { pais: 'DO', nombre: 'Rep. Dominicana', moneda: 'DOP', simbolo: 'RD$', impuestoNombre: 'ITBIS', impuestoPorcentaje: 18 },
 ]
 
+export const CURRENCY_PRESETS = [
+  { moneda: 'CRC', simbolo: '₡', label: 'CRC (₡) · Colones' },
+  { moneda: 'USD', simbolo: '$', label: 'USD ($) · Dólares' },
+  { moneda: 'EUR', simbolo: '€', label: 'EUR (€) · Euros' },
+  { moneda: 'MXN', simbolo: '$', label: 'MXN ($) · Pesos MX' },
+  { moneda: 'COP', simbolo: '$', label: 'COP ($) · Pesos CO' },
+  { moneda: 'PEN', simbolo: 'S/', label: 'PEN (S/) · Soles' },
+  { moneda: 'GTQ', simbolo: 'Q', label: 'GTQ (Q) · Quetzales' },
+  { moneda: 'CLP', simbolo: '$', label: 'CLP ($) · Pesos CL' },
+  { moneda: 'DOP', simbolo: 'RD$', label: 'DOP (RD$) · Pesos DO' },
+]
+
 export const TERMINOS_DOCUMENTO = [
   { value: 'PROFORMA', label: 'Proforma', desc: 'Muy común en Costa Rica y Centroamérica' },
   { value: 'COTIZACION', label: 'Cotización', desc: 'Uso estándar en México, Colombia y Perú' },

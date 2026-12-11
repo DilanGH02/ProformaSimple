@@ -34,49 +34,64 @@ export default function SuscripcionPage() {
   const pctUso = esPro ? 100 : Math.min(100, Math.round((usados / limite) * 100))
 
   return (
-    <div className="mx-auto max-w-xl space-y-3.5 md:space-y-5">
+    <div className="mx-auto max-w-xl space-y-4">
       <Toast toast={toast} onClose={() => setToast(null)} />
-      <div className="flex items-center gap-3">
-        <Crown aria-hidden="true" className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 text-[#65218d]" />
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#131025]">Suscripción</h1>
+      <div>
+        <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--salcot-text)]">
+          Suscripción
+        </h1>
+        <p className="text-xs text-[var(--salcot-text-muted)] mt-0.5">
+          Administra tu plan y consumo mensual de documentos
+        </p>
       </div>
 
-      <div className="space-y-3 md:space-y-4">
-        <div className="profab-card p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+      <div className="space-y-4">
+        <div className="profab-card p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--salcot-text-muted)]">
               Uso del mes actual
             </span>
-            <span
-              className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 ${
-                esPro ? 'bg-violet-900 text-amber-300' : 'bg-violet-100 text-violet-900'
-              }`}
-            >
-              {esPro && <Crown className="w-3.5 h-3.5" />}
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--salcot-border)] bg-[var(--salcot-surface-2)] text-[var(--salcot-text)] text-xs font-bold px-2.5 py-1">
+              {esPro && <Crown className="w-3.5 h-3.5 text-[var(--salcot-accent-text)]" />}
               Plan {esPro ? 'Pro' : 'Gratis'}
             </span>
           </div>
 
           <div>
             <div className="flex items-baseline justify-between mb-2">
-              <span className="text-2xl font-extrabold font-mono-num text-slate-900">
+              <span className="text-2xl font-extrabold font-mono-num text-[var(--salcot-text)]">
                 {esPro ? `${usados} documentos` : `${usados} de ${limite} documentos`}
               </span>
-              {!esPro && <span className="text-xs font-bold text-violet-700">{pctUso}%</span>}
+              {!esPro && (
+                <span className="text-xs font-extrabold text-[var(--salcot-accent-text)]">
+                  {pctUso}%
+                </span>
+              )}
             </div>
             {!esPro && (
-              <div className="h-2.5 bg-violet-100 overflow-hidden">
-                <div
-                  className={`h-full transition-all ${
-                    usados >= limite
-                      ? 'bg-rose-500'
-                      : 'bg-gradient-to-r from-violet-600 to-purple-500'
-                  }`}
-                  style={{ width: `${pctUso}%` }}
-                />
+              <div
+                className="grid gap-1.5"
+                style={{ gridTemplateColumns: `repeat(${Math.min(10, Math.max(1, limite))}, minmax(0, 1fr))` }}
+              >
+                {Array.from({ length: Math.min(10, Math.max(1, limite)) }).map((_, i) => {
+                  const filled =
+                    limite <= 10 ? i < usados : i < Math.round((pctUso / 100) * 10)
+                  return (
+                    <span
+                      key={i}
+                      className={`h-1.5 rounded-xs transition-colors ${
+                        filled
+                          ? usados >= limite
+                            ? 'bg-rose-500'
+                            : 'bg-[var(--salcot-text)]'
+                          : 'bg-[var(--salcot-border-strong)]/60'
+                      }`}
+                    />
+                  )
+                })}
               </div>
             )}
-            <p className="text-sm text-slate-500 mt-2">
+            <p className="text-xs sm:text-sm text-[var(--salcot-text-muted)] mt-2.5">
               {esPro
                 ? 'Tienes generación ilimitada durante todo el mes.'
                 : 'El contador se reinicia automáticamente el día 1 de cada mes.'}
@@ -84,32 +99,33 @@ export default function SuscripcionPage() {
           </div>
         </div>
 
-        <div className="profab-pro-card bg-gradient-to-br from-[#240B4C] via-[#3B1278] to-[#5B21B6] text-white p-6 space-y-4 shadow-md">
-          <div className="flex items-center justify-between">
-            <div className="inline-flex items-center gap-2 text-amber-300 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-4 h-4" /> Salcot Pro
+        {/* Tarjeta Pro sobria de alto contraste */}
+        <div className="rounded-2xl bg-[#14141b] border border-white/12 text-white p-6 space-y-5 shadow-lg">
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5" /> Salcot Pro
             </div>
             <div className="text-right">
-              <span className="text-xl font-extrabold font-mono-num">$8 USD</span>
-              <span className="text-xs text-violet-200"> / mes</span>
+              <span className="text-2xl font-extrabold font-mono-num">$8 USD</span>
+              <span className="text-xs text-white/70"> / mes</span>
             </div>
           </div>
 
-          <p className="text-sm text-violet-100/90 leading-relaxed">
+          <p className="text-sm text-white/85 leading-relaxed">
             Ideal para talleres y técnicos activos que cotizan todos los días (₡4,500 CRC/mes).
           </p>
 
-          <ul className="space-y-2 text-sm text-violet-100">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+          <ul className="space-y-2.5 text-sm text-white/95">
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               Proformas, estados de cuenta y recibos ilimitados
             </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               PDFs 100% limpios sin marca de agua de Salcot
             </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               Respaldo histórico ilimitado de clientes y abonos
             </li>
           </ul>
@@ -119,7 +135,7 @@ export default function SuscripcionPage() {
               type="button"
               disabled={changingPlan}
               onClick={() => handleTogglePlan('GRATIS')}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold cursor-pointer transition disabled:opacity-60"
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs font-bold cursor-pointer transition disabled:opacity-60"
             >
               {changingPlan ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -132,7 +148,7 @@ export default function SuscripcionPage() {
               type="button"
               disabled={changingPlan}
               onClick={() => handleTogglePlan('PRO')}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-white hover:bg-violet-50 text-violet-950 text-sm font-extrabold cursor-pointer transition disabled:opacity-60"
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-white hover:bg-white/90 text-[#09090d] text-sm font-extrabold cursor-pointer transition disabled:opacity-60"
             >
               {changingPlan ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

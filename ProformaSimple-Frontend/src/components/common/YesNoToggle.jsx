@@ -1,30 +1,22 @@
 export default function YesNoToggle({ value, onChange, ariaLabel }) {
   return (
-    <div
-      role="group"
+    <button
+      type="button"
+      role="switch"
+      aria-checked={Boolean(value)}
       aria-label={ariaLabel}
-      className="inline-flex border border-violet-300 bg-white shrink-0"
+      onClick={() => onChange(!value)}
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--salcot-accent)] ${
+        value
+          ? 'bg-[var(--salcot-accent)] border-transparent'
+          : 'bg-[var(--salcot-surface-2)] border-[var(--salcot-border-strong)]'
+      }`}
     >
-      <button
-        type="button"
-        aria-pressed={!value}
-        onClick={() => onChange(false)}
-        className={`px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
-          !value ? 'bg-slate-800 text-white' : 'text-slate-600 hover:bg-slate-50'
+      <span
+        className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transform transition-transform duration-200 ${
+          value ? 'translate-x-6' : 'translate-x-1'
         }`}
-      >
-        No
-      </button>
-      <button
-        type="button"
-        aria-pressed={value}
-        onClick={() => onChange(true)}
-        className={`px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
-          value ? 'bg-violet-700 text-white' : 'text-slate-600 hover:bg-violet-50'
-        }`}
-      >
-        Sí
-      </button>
-    </div>
+      />
+    </button>
   )
 }

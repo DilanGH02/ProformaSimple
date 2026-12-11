@@ -1088,6 +1088,23 @@ export default function OnboardingPage() {
                     </div>
                     <div>
                       <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-600 mb-1">
+                        Nombre SINPE
+                      </label>
+                      <input
+                        type="text"
+                        value={payment.sinpeName || ''}
+                        onChange={(e) =>
+                          setPayment((prev) => ({ ...prev, sinpeName: e.target.value }))
+                        }
+                        placeholder="Ej. Andrés Solís"
+                        className="w-full px-3 py-2 bg-white border border-violet-200/90 text-sm focus:outline-none focus:ring-2 focus:ring-violet-600/20 focus:border-violet-600"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-600 mb-1">
                         Banco
                       </label>
                       <input
@@ -1098,9 +1115,6 @@ export default function OnboardingPage() {
                         className="w-full px-3 py-2 bg-white border border-violet-200/90 text-sm focus:outline-none focus:ring-2 focus:ring-violet-600/20 focus:border-violet-600"
                       />
                     </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
                     <div>
                       <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-600 mb-1">
                         IBAN / Cuenta
@@ -1115,20 +1129,21 @@ export default function OnboardingPage() {
                         className="w-full px-3 py-2 bg-white border border-violet-200/90 text-sm focus:outline-none focus:ring-2 focus:ring-violet-600/20 focus:border-violet-600"
                       />
                     </div>
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-600 mb-1">
-                        Titular
-                      </label>
-                      <input
-                        type="text"
-                        value={payment.holder}
-                        onChange={(e) =>
-                          setPayment((prev) => ({ ...prev, holder: e.target.value }))
-                        }
-                        placeholder="Nombre o sociedad"
-                        className="w-full px-3 py-2 bg-white border border-violet-200/90 text-sm focus:outline-none focus:ring-2 focus:ring-violet-600/20 focus:border-violet-600"
-                      />
-                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-600 mb-1">
+                      Titular de la cuenta bancaria
+                    </label>
+                    <input
+                      type="text"
+                      value={payment.holder}
+                      onChange={(e) =>
+                        setPayment((prev) => ({ ...prev, holder: e.target.value }))
+                      }
+                      placeholder="Nombre o sociedad"
+                      className="w-full px-3 py-2 bg-white border border-violet-200/90 text-sm focus:outline-none focus:ring-2 focus:ring-violet-600/20 focus:border-violet-600"
+                    />
                   </div>
 
                   <div>

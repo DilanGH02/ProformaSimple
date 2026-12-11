@@ -1,40 +1,40 @@
-const STYLES = {
-  PENDIENTE: 'bg-amber-100/90 text-amber-800 border-amber-200',
-  APROBADA: 'bg-violet-100/90 text-violet-800 border-violet-200',
-  PAGADA: 'bg-emerald-100/90 text-emerald-800 border-emerald-200',
-  RECHAZADA: 'bg-rose-100/90 text-rose-800 border-rose-200',
-}
+import { Check, Clock, CircleDot, X } from 'lucide-react'
 
-const LABELS = {
-  PENDIENTE: 'Pendiente',
-  APROBADA: 'Con saldo',
-  PAGADA: 'Pagada',
-  RECHAZADA: 'Rechazada',
+const META = {
+  PENDIENTE: {
+    label: 'Pendiente',
+    icon: Clock,
+    iconColor: 'text-[var(--salcot-text-muted)]',
+  },
+  APROBADA: {
+    label: 'Con saldo',
+    icon: CircleDot,
+    iconColor: 'text-[var(--salcot-accent-text)]',
+  },
+  PAGADA: {
+    label: 'Pagada',
+    icon: Check,
+    iconColor: 'text-[var(--salcot-text)]',
+  },
+  RECHAZADA: {
+    label: 'Rechazada',
+    icon: X,
+    iconColor: 'text-[var(--salcot-text-muted)]',
+  },
 }
 
 export default function StatusBadge({ estado, size = 'sm' }) {
   const key = (estado || 'PENDIENTE').toUpperCase()
-  const style = STYLES[key] || STYLES.PENDIENTE
-  const label = LABELS[key] || key
+  const { label, icon: Icon, iconColor } = META[key] || META.PENDIENTE
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-bold border whitespace-nowrap ${style} ${
-        size === 'md' ? 'text-xs px-3 py-1' : 'text-[11px] px-2.5 py-0.5'
+      className={`inline-flex items-center gap-1.5 rounded-md font-semibold border border-[var(--salcot-border)] bg-[var(--salcot-surface-2)] text-[var(--salcot-text-2)] whitespace-nowrap ${
+        size === 'md' ? 'text-xs px-2.5 py-1' : 'text-[11px] px-2 py-0.5'
       }`}
     >
-      <span
-        className={`w-1.5 h-1.5 ${
-          key === 'PAGADA'
-            ? 'bg-emerald-500'
-            : key === 'APROBADA'
-              ? 'bg-violet-600'
-              : key === 'RECHAZADA'
-                ? 'bg-rose-500'
-                : 'bg-amber-500'
-        }`}
-      />
-      {label}
+      <Icon aria-hidden="true" className={`w-3 h-3 shrink-0 stroke-[2.2] ${iconColor}`} />
+      <span>{label}</span>
     </span>
   )
 }

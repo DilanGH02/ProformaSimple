@@ -26,20 +26,20 @@ export default function HistorialMobileList({
           <div
             key={cot.id}
             onClick={() => navigate(`/cotizaciones/${cot.id}`)}
-            className="profab-card px-3.5 py-3.5 flex flex-col justify-between gap-2.5 cursor-pointer hover:border-violet-400 transition"
+            className="profab-card p-3.5 flex flex-col justify-between gap-3 cursor-pointer active:scale-[0.99] transition"
           >
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start justify-between gap-2.5">
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="tabular-nums text-xs font-extrabold text-violet-800 bg-violet-100/80 px-2 py-0.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="tabular-nums text-[11px] font-extrabold text-[var(--salcot-text)] bg-[var(--salcot-surface-2)] px-2 py-0.5 rounded-full">
                     {cot.consecutivoLabel}
                   </span>
                   <StatusBadge estado={cot.estado} />
                 </div>
-                <h3 className="text-base font-extrabold text-slate-900 truncate mt-2">
+                <h3 className="text-base font-extrabold text-[var(--salcot-text)] truncate mt-1.5">
                   {cot.clienteNombre}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-[11px] text-[var(--salcot-text-muted)] mt-0.5">
                   {formatDateShort(cot.fechaEmision)}
                   {esSaldoReal &&
                     cot.cantidadAbonos > 0 &&
@@ -54,65 +54,85 @@ export default function HistorialMobileList({
                 <Link
                   to={`/cotizaciones/${cot.id}/editar`}
                   aria-label={`Editar ${cot.consecutivoLabel}`}
-                  className="p-2 border border-violet-200 bg-violet-50 text-violet-900"
+                  className="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--salcot-surface-2)] text-[var(--salcot-text-2)] hover:text-[var(--salcot-text)]"
                 >
-                  <Pencil className="w-4 h-4" />
+                  <Pencil className="w-3.5 h-3.5" />
                 </Link>
                 <button
                   type="button"
                   disabled={busyId === cot.id}
                   onClick={(e) => onDelete(e, cot)}
                   aria-label={`Eliminar ${cot.consecutivoLabel}`}
-                  className="p-2 border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 cursor-pointer"
+                  className="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--salcot-surface-2)] text-[var(--salcot-text-muted)] hover:text-rose-500 cursor-pointer"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
             {esSaldoReal ? (
-              <div className="space-y-2">
-                <div className="h-2 bg-violet-100/80 overflow-hidden">
-                  <div
-                    className={`h-full transition-all ${
-                      cot.estado === 'PAGADA'
-                        ? 'bg-emerald-500'
-                        : 'bg-gradient-to-r from-violet-600 to-purple-500'
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  />
+              <div className="space-y-2.5 pt-2.5 border-t border-[var(--salcot-border)]">
+                <div className="flex items-center gap-2">
+                  <div className="grid grid-cols-10 gap-1 flex-1">
+                    {Array.from({ length: 10 }).map((_, i) => {
+                      const filled =
+                        cot.estado === 'PAGADA' ? 10 : Math.round((pct / 100) * 10)
+                      const active = i < filled
+                      return (
+                        <span
+                          key={i}
+                          className={`h-1 rounded-xs ${
+                            active
+                              ? cot.estado === 'PAGADA'
+                                ? 'bg-emerald-500'
+                                : 'bg-[var(--salcot-text)]'
+                              : 'bg-[var(--salcot-border-strong)]/60'
+                          }`}
+                        />
+                      )
+                    })}
+                  </div>
+                  <span className="text-[10px] font-bold font-mono-num text-[var(--salcot-text-muted)] shrink-0">
+                    {pct}%
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
+                <div className="grid grid-cols-3 gap-2 text-xs">
                   <div>
-                    <p className="text-[11px] text-slate-400 font-medium">Total</p>
-                    <p className="tabular-nums font-bold text-slate-800">
-                      {formatMoney(cot.total, simbolo, moneda)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-slate-400 font-medium">Abonado</p>
-                    <p className="tabular-nums font-bold text-emerald-700">
-                      {formatMoney(cot.totalAbonado, simbolo, moneda)}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[11px] text-slate-400 font-medium">Saldo</p>
+                    <p className="text-[10px] text-[var(--salcot-text-muted)] font-semibold">Saldo</p>
                     <p
                       className={`tabular-nums font-extrabold ${
-                        cot.saldoPendiente > 0 ? 'text-amber-700' : 'text-slate-900'
+                        cot.saldoPendiente > 0
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : 'text-[var(--salcot-text)]'
                       }`}
                     >
                       {formatMoney(cot.saldoPendiente, simbolo, moneda)}
                     </p>
                   </div>
+                  <div className="text-center">
+                    <p className="text-[10px] text-[var(--salcot-text-muted)] font-semibold">
+                      Abonado
+                    </p>
+                    <p className="tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                      {formatMoney(cot.totalAbonado, simbolo, moneda)}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] text-[var(--salcot-text-muted)] font-semibold">Total</p>
+                    <p className="tabular-nums font-bold text-[var(--salcot-text)]">
+                      {formatMoney(cot.total, simbolo, moneda)}
+                    </p>
+                  </div>
                 </div>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-violet-100">
+              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--salcot-border)]">
                 <div>
-                  <p className="text-[11px] text-slate-400 font-medium">Monto cotizado</p>
-                  <p className="tabular-nums text-base font-extrabold text-slate-900">
+                  <p className="text-[10px] text-[var(--salcot-text-muted)] font-semibold">
+                    Monto cotizado
+                  </p>
+                  <p className="tabular-nums text-base font-extrabold text-[var(--salcot-text)]">
                     {formatMoney(cot.total, simbolo, moneda)}
                   </p>
                 </div>
@@ -121,7 +141,7 @@ export default function HistorialMobileList({
                     type="button"
                     disabled={busyId === cot.id}
                     onClick={(e) => onQuickApprove(e, cot)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--salcot-border-strong)] bg-transparent text-[var(--salcot-text)] hover:bg-[var(--salcot-surface-2)] text-xs font-bold cursor-pointer transition disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" />
                     Aprobar saldo

@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, Wallet } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { formatMoney } from '../../utils/formatters.js'
 
 export default function HistorialKpis({ resumen, simbolo, moneda, onNavigateFilter }) {
@@ -11,120 +11,110 @@ export default function HistorialKpis({ resumen, simbolo, moneda, onNavigateFilt
 
   return (
     <>
-      {/* Vista móvil (< md): 1 sola tarjeta compacta con los 3 indicadores */}
+      {/* Vista móvil (< md): tarjeta limpia y sobria sin degradados ni ruido */}
       <div className="md:hidden profab-card overflow-hidden">
         <button
           type="button"
           onClick={() => onNavigateFilter({ vista: 'saldos', filtro: 'con_saldo' })}
-          className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 bg-amber-50 border-b border-violet-100 text-left cursor-pointer active:brightness-95 transition"
+          className="w-full px-4 py-3.5 text-left cursor-pointer hover:bg-[var(--salcot-surface-2)] transition border-b border-[var(--salcot-border)]"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 bg-amber-100/80 text-amber-800 flex items-center justify-center shrink-0">
-              <Wallet className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold text-[#252039] leading-tight">
-                Saldo real por cobrar
-              </p>
-              <p className="text-[10px] font-semibold text-amber-700 leading-tight mt-0.5">
-                {cantSaldo} {cantSaldo === 1 ? 'trabajo con saldo' : 'trabajos con saldo'}
-              </p>
-            </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[var(--salcot-text-muted)]">
+              Saldo por cobrar
+            </span>
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--salcot-text-muted)]">
+              {cantSaldo} {cantSaldo === 1 ? 'activo' : 'activos'}
+              <ChevronRight className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="text-lg font-extrabold font-mono-num text-[#131025] shrink-0">
+          <p className="text-[28px] font-extrabold font-mono-num text-[var(--salcot-text)] leading-tight mt-1">
             {porCobrar}
           </p>
         </button>
 
-        <div className="grid grid-cols-2 divide-x divide-violet-100 bg-white">
+        <div className="grid grid-cols-2 divide-x divide-[var(--salcot-border)]">
           <button
             type="button"
             onClick={() => onNavigateFilter({ filtro: 'pendientes' })}
-            className="px-3 py-2.5 text-left cursor-pointer hover:bg-violet-50/50 transition min-w-0"
+            className="px-4 py-3 text-left cursor-pointer hover:bg-[var(--salcot-surface-2)] transition min-w-0"
           >
-            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
-              <Clock className="w-3.5 h-3.5 text-violet-700 shrink-0" />
-              <span className="truncate">Sin aprobar</span>
-            </div>
-            <p className="text-sm font-extrabold font-mono-num text-[#131025] mt-0.5 truncate">
+            <p className="text-xs font-medium text-[var(--salcot-text-muted)] truncate">
+              Sin aprobar
+            </p>
+            <p className="text-base font-bold font-mono-num text-[var(--salcot-text)] mt-0.5 truncate">
               {pendiente}
             </p>
-            <p className="text-[10px] font-semibold text-violet-700 truncate">
-              {cantPend} pendientes
+            <p className="text-[11px] text-[var(--salcot-text-muted)] mt-0.5 truncate">
+              {cantPend} {cantPend === 1 ? 'pendiente' : 'pendientes'}
             </p>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateFilter({ vista: 'saldos', filtro: 'pagados' })}
-            className="px-3 py-2.5 text-left cursor-pointer hover:bg-emerald-50/40 transition min-w-0"
+            className="px-4 py-3 text-left cursor-pointer hover:bg-[var(--salcot-surface-2)] transition min-w-0"
           >
-            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-              <span className="truncate">Pagados</span>
-            </div>
-            <p className="text-sm font-extrabold font-mono-num text-[#131025] mt-0.5 truncate">
+            <p className="text-xs font-medium text-[var(--salcot-text-muted)] truncate">
+              Pagados
+            </p>
+            <p className="text-base font-bold font-mono-num text-[var(--salcot-text)] mt-0.5 truncate">
               {pagado}
             </p>
-            <p className="text-[10px] font-semibold text-emerald-700 truncate">
-              {cantPag} cancelados
+            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5 truncate">
+              {cantPag} {cantPag === 1 ? 'cancelado' : 'cancelados'}
             </p>
           </button>
         </div>
       </div>
 
-      {/* Vista escritorio (>= md): 3 cards originales intactos */}
-      <div className="hidden md:grid md:grid-cols-3 gap-3">
+      {/* Vista escritorio (>= md): 3 cards limpios estilo YouTube Studio / Stripe */}
+      <div className="hidden md:grid md:grid-cols-3 gap-3.5">
         <button
           type="button"
           onClick={() => onNavigateFilter({ vista: 'saldos', filtro: 'con_saldo' })}
-          className="history-metric history-metric--amber flex items-center gap-4 text-left cursor-pointer hover:brightness-98 transition"
+          className="profab-card p-5 text-left cursor-pointer hover:border-[var(--salcot-border-strong)] transition"
         >
-          <div className="history-metric-icon">
-            <Wallet className="w-8 h-8" />
-          </div>
-          <div className="min-w-0 relative z-10">
-            <p className="text-sm font-medium text-[#252039]">Saldo real por cobrar</p>
-            <p className="history-metric-value">{porCobrar}</p>
-            <p className="text-[11px] font-medium text-amber-700 mt-0.5">
-              {cantSaldo}{' '}
-              {cantSaldo === 1 ? 'trabajo aprobado con saldo' : 'trabajos aprobados con saldo'}
-            </p>
-          </div>
+          <p className="text-xs font-semibold text-[var(--salcot-text-muted)]">
+            Saldo por cobrar
+          </p>
+          <p className="text-3xl font-extrabold font-mono-num text-[var(--salcot-text)] leading-tight mt-1.5 truncate">
+            {porCobrar}
+          </p>
+          <p className="text-xs font-medium text-[var(--salcot-text-muted)] mt-1">
+            {cantSaldo} {cantSaldo === 1 ? 'trabajo con saldo' : 'trabajos con saldo'}
+          </p>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigateFilter({ filtro: 'pendientes' })}
-          className="history-metric history-metric--violet flex items-center gap-4 text-left cursor-pointer hover:brightness-98 transition"
+          className="profab-card p-5 text-left cursor-pointer hover:border-[var(--salcot-border-strong)] transition"
         >
-          <div className="history-metric-icon">
-            <Clock className="w-8 h-8" />
-          </div>
-          <div className="min-w-0 relative z-10">
-            <p className="text-sm font-medium text-[#252039]">Cotizado sin aprobar</p>
-            <p className="history-metric-value">{pendiente}</p>
-            <p className="text-[11px] font-medium text-violet-700 mt-0.5">
-              {cantPend} pendientes (no son saldo aún)
-            </p>
-          </div>
+          <p className="text-xs font-semibold text-[var(--salcot-text-muted)]">
+            Cotizado sin aprobar
+          </p>
+          <p className="text-3xl font-extrabold font-mono-num text-[var(--salcot-text)] leading-tight mt-1.5 truncate">
+            {pendiente}
+          </p>
+          <p className="text-xs font-medium text-[var(--salcot-text-muted)] mt-1">
+            {cantPend} {cantPend === 1 ? 'pendiente' : 'pendientes'}
+          </p>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigateFilter({ vista: 'saldos', filtro: 'pagados' })}
-          className="history-metric history-metric--green flex items-center gap-4 text-left cursor-pointer hover:brightness-98 transition"
+          className="profab-card p-5 text-left cursor-pointer hover:border-[var(--salcot-border-strong)] transition"
         >
-          <div className="history-metric-icon">
-            <CheckCircle2 className="w-8 h-8" />
-          </div>
-          <div className="min-w-0 relative z-10">
-            <p className="text-sm font-medium text-[#252039]">Trabajos pagados</p>
-            <p className="history-metric-value">{pagado}</p>
-            <p className="text-[11px] font-medium text-emerald-700 mt-0.5">
-              {cantPag} cancelados al 100%
-            </p>
-          </div>
+          <p className="text-xs font-semibold text-[var(--salcot-text-muted)]">
+            Trabajos pagados
+          </p>
+          <p className="text-3xl font-extrabold font-mono-num text-[var(--salcot-text)] leading-tight mt-1.5 truncate">
+            {pagado}
+          </p>
+          <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 mt-1">
+            {cantPag} cancelados al 100%
+          </p>
         </button>
       </div>
     </>

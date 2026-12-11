@@ -146,29 +146,26 @@ export default function HistorialPage() {
   }
 
   return (
-    <div className="profab-history space-y-3 md:space-y-5">
+    <div className="profab-history space-y-3.5 md:space-y-5">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      <div className="flex items-center justify-between gap-2 sm:gap-3">
-        <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
-          <span className="w-1.5 h-8 sm:h-11 bg-gradient-to-b from-[#9a58cd] to-[#42136b] shrink-0 mt-0.5" />
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-4xl font-bold tracking-tight text-[#131025] truncate">
-              Historial y saldos
-            </h1>
-            <p className="hidden sm:block text-xs sm:text-base text-[#464056] mt-0.5">
-              Separa las cotizaciones enviadas de los trabajos aprobados con saldo real
-            </p>
-          </div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-[var(--salcot-text)] truncate">
+            Historial y saldos
+          </h1>
+          <p className="hidden sm:block text-sm text-[var(--salcot-text-muted)] mt-0.5">
+            Controla tus cotizaciones enviadas y los trabajos aprobados con saldo real
+          </p>
         </div>
 
         <Link
           to="/"
-          className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 profab-btn-primary text-white text-xs font-bold shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full profab-btn-primary text-white text-xs font-extrabold shrink-0"
         >
           <FilePlus2 className="w-4 h-4" />
           <span>Nueva</span>
-          <span className="hidden sm:inline">proforma</span>
+          <span className="hidden sm:inline">cotización</span>
         </Link>
       </div>
 
@@ -179,40 +176,43 @@ export default function HistorialPage() {
         onNavigateFilter={handleNavigateFilter}
       />
 
-      <div className="grid grid-cols-2 border border-violet-300 bg-white">
+      {/* Tabs estilo YouTube Studio / Twitch */}
+      <div
+        role="tablist"
+        aria-label="Cambiar entre historial y saldos"
+        className="salcot-tab-bar rounded-2xl overflow-hidden border border-[var(--salcot-border)]"
+      >
         {VIEW_TABS.map(({ key, label, icon }) => {
           const active = urlVista === key
           return (
             <button
               key={key}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => handleSelectVista(key)}
-              className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 md:py-3 px-2 sm:px-3 text-xs sm:text-sm font-bold transition cursor-pointer ${
-                active
-                  ? 'bg-gradient-to-br from-[#6d28d9] to-[#4c1d95] text-white'
-                  : 'text-slate-600 hover:bg-violet-50 hover:text-violet-900'
-              }`}
+              className="salcot-tab-btn flex-1 min-w-0"
             >
-              {createElement(icon, { className: 'w-4 h-4 shrink-0', 'aria-hidden': true })}
+              {createElement(icon, {
+                className: `w-4 h-4 shrink-0 ${active ? 'text-[var(--salcot-accent-text)]' : ''}`,
+                'aria-hidden': true,
+              })}
               <span className="truncate">{label}</span>
             </button>
           )
         })}
       </div>
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-3">
-        <div className="flex items-center gap-1.5 flex-wrap">
+      {/* Filtros pill estilo Spotify / YT Studio + buscador pill estilo Discord */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {allowedFilters.map((f) => (
             <button
               key={f.key}
               type="button"
               onClick={() => handleSelectFilter(f.key)}
               aria-pressed={filtro === f.key}
-              className={`px-3 py-1.5 md:px-4 md:py-2 text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-                filtro === f.key
-                  ? 'bg-violet-700 text-white'
-                  : 'bg-white border border-violet-200/80 text-slate-600 hover:text-violet-900 hover:bg-violet-50/70'
-              }`}
+              className="salcot-chip"
             >
               {f.label}
             </button>
@@ -220,7 +220,7 @@ export default function HistorialPage() {
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-violet-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--salcot-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             aria-label="Buscar cliente o por número de proforma"
@@ -230,30 +230,32 @@ export default function HistorialPage() {
               setPage(1)
             }}
             placeholder="Buscar cliente o #0001..."
-            className="w-full pl-10 pr-4 py-2.5 bg-white border border-violet-200/80 text-sm focus:outline-none focus:border-violet-600"
+            className="w-full pl-10 pr-4 py-2 rounded-full bg-[var(--salcot-surface)] border border-[var(--salcot-border)] text-sm text-[var(--salcot-text)] placeholder:text-[var(--salcot-text-muted)] focus:outline-none focus:border-[var(--salcot-accent)] transition"
           />
         </div>
       </div>
 
       {error && (
-        <div className="bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 font-medium">
+        <div className="rounded-2xl bg-rose-500/12 border border-rose-500/25 px-4 py-3 text-sm text-rose-600 dark:text-rose-300 font-medium">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="py-16 flex flex-col items-center justify-center gap-3 text-violet-400">
+        <div className="py-16 flex flex-col items-center justify-center gap-3 text-[var(--salcot-accent-text)]">
           <Loader2 className="w-6 h-6 animate-spin" />
-          <span className="text-sm font-medium text-slate-500">Cargando documentos...</span>
+          <span className="text-sm font-medium text-[var(--salcot-text-muted)]">
+            Cargando documentos...
+          </span>
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="profab-card p-10 text-center space-y-3">
-          <p className="text-base font-bold text-slate-900">
+          <p className="text-base font-extrabold text-[var(--salcot-text)]">
             {urlVista === 'saldos'
               ? 'No tienes saldos activos en esta vista'
               : 'No hay cotizaciones en esta vista'}
           </p>
-          <p className="text-sm text-slate-500 max-w-md mx-auto">
+          <p className="text-sm text-[var(--salcot-text-muted)] max-w-md mx-auto">
             {urlVista === 'saldos'
               ? 'Aquí solo aparecen las cotizaciones que el cliente ya aprobó. Aprueba una cotización desde el historial para empezar a llevar sus abonos.'
               : 'Crea tu primera proforma en menos de 30 segundos y envíala por WhatsApp.'}
@@ -262,14 +264,14 @@ export default function HistorialPage() {
             <button
               type="button"
               onClick={() => handleSelectVista('historial')}
-              className="inline-flex items-center gap-2 mt-2 px-5 py-2.5 profab-btn-primary text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-2 mt-2 px-5 py-2.5 rounded-full profab-btn-primary text-white text-xs font-extrabold cursor-pointer"
             >
               Ver historial de cotizaciones
             </button>
           ) : (
             <Link
               to="/"
-              className="inline-flex items-center gap-2 mt-2 px-5 py-2.5 profab-btn-primary text-white text-xs font-bold"
+              className="inline-flex items-center gap-2 mt-2 px-5 py-2.5 rounded-full profab-btn-primary text-white text-xs font-extrabold"
             >
               <FilePlus2 className="w-4 h-4" />
               Crear proforma

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { syncNativeStatusBar } from '../services/nativeBridge.js'
 import { ThemeContext } from './themeContextInstance.js'
 
 const STORAGE_KEY = 'profab_theme'
@@ -27,7 +28,8 @@ export function ThemeProvider({ children }) {
       // ignore storage errors
     }
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#160418' : '#4A124C')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#09090d' : '#ffffff')
+    syncNativeStatusBar(theme)
   }, [theme])
 
   const setTheme = (next) => {

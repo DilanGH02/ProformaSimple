@@ -15,30 +15,29 @@ export default function NegocioDocumentoTab({
   onGoToTemplates,
 }) {
   return (
-    <div className="business-grid grid items-start gap-3 sm:gap-4">
-      <div className="space-y-3 sm:space-y-4 min-w-0">
-        <section className="profab-card p-3 sm:p-6 space-y-3 sm:space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="business-heading">
-                <SlidersHorizontal aria-hidden="true" />
-                Campos y valores prellenados
+    <div className="business-grid grid items-start gap-3.5 sm:gap-4">
+      <div className="space-y-3.5 sm:space-y-4 min-w-0">
+        <section className="profab-card p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--salcot-text)]">
+                <SlidersHorizontal className="w-4 h-4 text-[var(--salcot-text-muted)] shrink-0" />
+                <span>Campos y valores prellenados</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
-                Activa solo los campos que usa tu negocio. Si pones un campo en{' '}
-                <strong>No</strong>, no aparecerá en tu PDF ni al cotizar.
+              <p className="text-xs text-[var(--salcot-text-muted)] mt-0.5">
+                Activa solo los campos que usa tu negocio en el PDF y al cotizar.
               </p>
             </div>
             <button
               type="button"
               onClick={onGoToTemplates}
-              className="text-xs font-bold bg-violet-50 border border-violet-200 text-violet-900 px-2.5 py-1 hover:bg-violet-100 cursor-pointer"
+              className="text-xs font-semibold rounded-md border border-[var(--salcot-border)] bg-[var(--salcot-surface-2)] text-[var(--salcot-text-2)] hover:text-[var(--salcot-text)] px-2.5 py-1 cursor-pointer transition"
             >
-              Plantilla: {selectedTemplate.nombre}
+              {selectedTemplate.nombre}
             </button>
           </div>
 
-          <div className="divide-y divide-violet-100 border border-violet-200/80">
+          <div className="divide-y divide-[var(--salcot-border)] rounded-2xl border border-[var(--salcot-border)] overflow-hidden">
             {templateFields.map((field) => {
               const active = isFieldActive(field.key)
               const currentVal =
@@ -55,11 +54,11 @@ export default function NegocioDocumentoTab({
               }
 
               return (
-                <div key={field.key} className="p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 bg-white">
+                <div key={field.key} className="p-3.5 space-y-2.5 bg-[var(--salcot-surface)]">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900">{field.label}</p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-sm font-bold text-[var(--salcot-text)]">{field.label}</p>
+                      <p className="text-[11px] text-[var(--salcot-text-muted)]">
                         {active ? field.hint : 'Oculto en la plantilla y en cotizaciones nuevas'}
                       </p>
                     </div>
@@ -101,11 +100,11 @@ export default function NegocioDocumentoTab({
         </section>
       </div>
 
-      <div className="space-y-3 sm:space-y-4 min-w-0">
-        <section className="profab-card p-3 sm:p-6 space-y-3 sm:space-y-4">
-          <h2 className="business-heading">
-            <FileText aria-hidden="true" />
-            Numeración y vigencia
+      <div className="space-y-3.5 sm:space-y-4 min-w-0">
+        <section className="profab-card p-4 sm:p-6 space-y-4">
+          <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--salcot-text)]">
+            <FileText className="w-4 h-4 text-[var(--salcot-text-muted)] shrink-0" />
+            <span>Numeración y vigencia</span>
           </h2>
 
           <div className="grid grid-cols-2 gap-3">
@@ -124,20 +123,21 @@ export default function NegocioDocumentoTab({
 
             <div>
               <p className="business-label">Próximo consecutivo</p>
-              <p className="profab-readonly font-bold text-violet-950">
+              <p className="profab-readonly font-extrabold font-mono-num">
                 {formatConsecutivo(negocio?.siguienteConsecutivo || 1)}
               </p>
             </div>
           </div>
         </section>
 
-        <section className="profab-card p-3 sm:p-6 space-y-3 sm:space-y-4">
-          <h2 className="business-heading">
-            <Coins aria-hidden="true" />
-            Impuesto por defecto
+        <section className="profab-card p-4 sm:p-6 space-y-4">
+          <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--salcot-text)]">
+            <Coins className="w-4 h-4 text-[var(--salcot-text-muted)] shrink-0" />
+            <span>Impuesto por defecto</span>
           </h2>
-          <div className="flex items-center justify-between gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 border border-violet-200/80 bg-violet-50/40">
-            <span className="text-sm font-semibold text-slate-700">
+
+          <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-[var(--salcot-border)] bg-[var(--salcot-surface-2)]">
+            <span className="text-sm font-bold text-[var(--salcot-text)]">
               Aplicar impuesto automáticamente
             </span>
             <YesNoToggle
@@ -146,6 +146,7 @@ export default function NegocioDocumentoTab({
               onChange={(val) => patchForm({ ...form, aplicaImpuestoDefecto: val })}
             />
           </div>
+
           <div className="grid grid-cols-2 gap-3">
             <label className="business-label">
               Nombre

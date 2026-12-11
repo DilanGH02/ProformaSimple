@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react'
+import { ListChecks, Minus, Plus, Trash2 } from 'lucide-react'
 import { formatMoney } from '../../utils/formatters.js'
 
 export default function QuoteLineasSection({
@@ -13,111 +13,155 @@ export default function QuoteLineasSection({
   notasGarantia,
   setNotasGarantia,
 }) {
+  const stepQuantity = (idx, currentVal, delta) => {
+    const parsed = parseInt(String(currentVal || '1'), 10)
+    const base = Number.isFinite(parsed) && parsed > 0 ? parsed : 1
+    const next = Math.max(1, base + delta)
+    onUpdateLine(idx, 'cantidad', String(next))
+  }
+
   return (
-    <section className="p-3 sm:p-5 space-y-2.5 sm:space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base sm:text-xl font-bold text-[#131025]">Líneas de la cotización</h2>
-        <span className="text-xs font-semibold text-violet-600">
-          {items.length} {items.length === 1 ? 'línea' : 'líneas'}
+    <section className="p-4 sm:p-5 space-y-3 sm:space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-[var(--salcot-text)] truncate">
+          <ListChecks className="w-4 h-4 text-[var(--salcot-text-muted)] shrink-0" />
+          <span className="truncate">Líneas de cotización</span>
+        </h2>
+        <span className="text-xs font-semibold text-[var(--salcot-text-muted)]">
+          {items.length} {items.length === 1 ? 'ítem' : 'ítems'}
         </span>
       </div>
 
       <div>
         <div className="quote-line quote-line-header" aria-hidden="true">
-          <span>#</span>
+          <span className="text-center">#</span>
           <span>Descripción</span>
-          <span>Cantidad</span>
-          <span className="text-right">Precio unitario</span>
+          <span className="text-center">Cantidad</span>
+          <span className="text-right">Precio unit.</span>
           <span className="text-right">Total</span>
         </div>
 
-        {items.map((item, idx) => (
-          <div key={idx} className="quote-line">
-            <span aria-hidden="true" className="quote-line-number">
-              {idx + 1}
-            </span>
-            <div className="quote-line-description min-w-0">
-              <input
-                type="text"
-                aria-label={`Descripción de la línea ${idx + 1}`}
-                maxLength={255}
-                value={item.descripcion}
-                onChange={(e) => onUpdateLine(idx, 'descripcion', e.target.value)}
-                placeholder={`Trabajo o repuesto #${idx + 1}`}
-                className="w-full px-2.5 sm:px-3 py-2 sm:py-2.5 bg-white border border-violet-200/80 text-sm focus:outline-none focus:border-violet-600"
-              />
+        {items.map((item, idx) => {
+          const qtyNum = parseInt(String(item.cantidad || '1'), 10)
+          const canDecrement = Number.isFinite(qtyNum) ? qtyNum > 1 : false
+
+          return (
+            <div key={idx} className="quote-line last:border-b-0">
+              <span aria-hidden="true" className="quote-line-number">
+                {idx + 1}
+              </span>
+
+              <div className="quote-line-description min-w-0">
+                <input
+                  type="text"
+                  aria-label={`Descripción de la línea ${idx + 1}`}
+                  maxLength={255}
+                  value={item.descripcion}
+                  onChange={(e) => onUpdateLine(idx, 'descripcion', e.target.value)}
+                  placeholder={`Trabajo o repuesto #${idx + 1}`}
+                  className="salcot-input"
+                />
+              </div>
+
+              <label className="min-w-0">
+                <span className="quote-mobile-label">Cantidad</span>
+                <div className="salcot-stepper">
+                  <button
+                    type="button"
+                    disabled={!canDecrement}
+                    onClick={() => stepQuantity(idx, item.cantidad, -1)}
+                    aria-label={`Disminuir cantidad de línea ${idx + 1}`}
+                    className="salcot-stepper-btn"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={'Cantidad de la línea ' + (idx + 1)}
+                    value={item.cantidad}
+                    onChange={(e) => {
+                      if (/^\d{0,9}$/.test(e.target.value)) {
+                        onUpdateLine(idx, 'cantidad', e.target.value)
+                      }
+                    }}
+                    className="salcot-stepper-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => stepQuantity(idx, item.cantidad, 1)}
+                    aria-label={`Aumentar cantidad de línea ${idx + 1}`}
+                    className="salcot-stepper-btn"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </label>
+
+              <label className="min-w-0">
+                <span className="quote-mobile-label">Precio unitario</span>
+                <div className="relative">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--salcot-text-muted)] pointer-events-none">
+                    {simbolo}
+                  </span>
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    inputMode="decimal"
+                    aria-label={'Precio unitario de la línea ' + (idx + 1)}
+                    value={item.precioUnitario}
+                    onChange={(e) => onUpdateLine(idx, 'precioUnitario', e.target.value)}
+                    placeholder="0.00"
+                    className="quote-number pl-6 pr-2.5 text-right"
+                  />
+                </div>
+              </label>
+
+              <div className="min-w-0 text-right">
+                <span className="quote-mobile-label">Total</span>
+                <output className="block px-1 text-sm font-extrabold text-[var(--salcot-text)] tabular-nums wrap-break-word">
+                  {formatMoney(lines[idx].monto, simbolo, moneda)}
+                </output>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onRemoveLine(idx)}
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--salcot-text-muted)] hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer"
+                  aria-label="Quitar línea"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-            <label className="min-w-0">
-              <span className="quote-mobile-label">Cantidad</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                aria-label={'Cantidad de la línea ' + (idx + 1)}
-                value={item.cantidad}
-                onChange={(e) => {
-                  if (/^\d{0,9}$/.test(e.target.value)) {
-                    onUpdateLine(idx, 'cantidad', e.target.value)
-                  }
-                }}
-                className="quote-number"
-              />
-            </label>
-            <label className="min-w-0">
-              <span className="quote-mobile-label">Precio unitario</span>
-              <input
-                type="number"
-                min="0.01"
-                step="0.01"
-                inputMode="decimal"
-                aria-label={'Precio unitario de la línea ' + (idx + 1)}
-                value={item.precioUnitario}
-                onChange={(e) => onUpdateLine(idx, 'precioUnitario', e.target.value)}
-                placeholder="0.00"
-                className="quote-number"
-              />
-            </label>
-            <div className="min-w-0 text-right">
-              <span className="quote-mobile-label">Total</span>
-              <output className="block px-1 text-sm font-bold tabular-nums wrap-break-word">
-                {formatMoney(lines[idx].monto, simbolo, moneda)}
-              </output>
-            </div>
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => onRemoveLine(idx)}
-                className="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                aria-label="Quitar línea"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       <button
         type="button"
         onClick={onAddLine}
-        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-violet-50 border border-violet-200 hover:border-violet-600 hover:bg-violet-100/60 text-xs font-bold text-violet-800 transition cursor-pointer"
+        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-dashed border-[var(--salcot-border-strong)] bg-[var(--salcot-surface-2)] hover:border-[var(--salcot-accent)] hover:bg-[var(--salcot-accent-soft)] text-xs font-bold text-[var(--salcot-text)] hover:text-[var(--salcot-accent-text)] transition cursor-pointer"
       >
         <Plus className="w-4 h-4" />
-        Agregar línea
+        Agregar otra línea
       </button>
 
       {showGarantia && (
-        <div>
-          <label className="block text-xs font-bold text-slate-600 mb-1" htmlFor="quote-notes">
-            Notas / Garantía
+        <div className="salcot-group">
+          <label className="salcot-cell" htmlFor="quote-notes">
+            <span className="salcot-cell-label">Notas / Garantía</span>
+            <textarea
+              id="quote-notes"
+              rows={2}
+              value={notasGarantia}
+              onChange={(e) => setNotasGarantia(e.target.value)}
+              placeholder="Garantía, tiempo de entrega o condiciones..."
+              className="salcot-cell-input resize-none"
+            />
           </label>
-          <textarea
-            id="quote-notes"
-            rows={2}
-            value={notasGarantia}
-            onChange={(e) => setNotasGarantia(e.target.value)}
-            placeholder="Garantía, tiempo de entrega o condiciones..."
-            className="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 border border-violet-200/80 text-sm"
-          />
         </div>
       )}
     </section>
