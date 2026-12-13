@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
                        COMMENT 'Borrado lógico: 1=Activo, 0=Inactivo/Eliminado',
   KEY idx_usuarios_correo (CORREO),
   KEY idx_usuarios_google (GOOGLE_ID)
-) ENGINE=InnoDB COMMENT='Cuentas de acceso de los técnicos y talleres independientes';
+) ENGINE=InnoDB AUTO_INCREMENT=1 /*T![auto_id_cache] AUTO_ID_CACHE=1 */ COMMENT='Cuentas de acceso de los técnicos y talleres independientes';
 
 -- -----------------------------------------------------------------------------
 -- 2. recuperaciones_contrasena
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS recuperaciones_contrasena (
   IS_ACTIVE       TINYINT(1) DEFAULT 1
                   COMMENT 'Borrado lógico: 1=Activo, 0=Anulado',
   KEY idx_recup_usuario (USUARIO_ID)
-) ENGINE=InnoDB COMMENT='Solicitudes y tokens temporales de recuperación de contraseña';
+) ENGINE=InnoDB AUTO_INCREMENT=1 /*T![auto_id_cache] AUTO_ID_CACHE=1 */ COMMENT='Solicitudes y tokens temporales de recuperación de contraseña';
 
 -- -----------------------------------------------------------------------------
 -- 3. plantillas
@@ -131,7 +131,7 @@ CREATE TABLE IF NOT EXISTS plantillas (
                   COMMENT 'Borrado lógico: 1=Disponible en catálogo, 0=Desactivada/Oculta',
   KEY idx_plantillas_codigo (CODIGO),
   KEY idx_plantillas_usuario_orden (USUARIO_ID, ORDEN)
-) ENGINE=InnoDB COMMENT='Catálogo escalable de plantillas PDF globales y personalizadas';
+) ENGINE=InnoDB AUTO_INCREMENT=1 /*T![auto_id_cache] AUTO_ID_CACHE=1 */ COMMENT='Catálogo escalable de plantillas PDF globales y personalizadas';
 
 -- -----------------------------------------------------------------------------
 -- 4. negocios
@@ -146,11 +146,11 @@ CREATE TABLE IF NOT EXISTS negocios (
   PLANTILLA_ID             BIGINT NULL
                            COMMENT 'ID de la plantilla PDF fija elegida por el negocio (plantillas.ID). Las nuevas cotizaciones heredan esta plantilla',
   NOMBRE                   VARCHAR(150) NULL
-                           COMMENT 'Nombre comercial del taller o del técnico (aparece en el encabezado del PDF, ej. Extintores Siquirres)',
+                           COMMENT 'Nombre comercial del taller o del técnico (aparece en el encabezado del PDF)',
   RAZON_SOCIAL             VARCHAR(150) NULL
-                           COMMENT 'Razón social o nombre legal de la empresa o persona física (ej. DIPAU E.I.R.L). Aparece en encabezados formales y bloque de pago',
+                           COMMENT 'Razón social o nombre legal de la empresa o persona física (ej. Mi Empresa S.R.L.). Aparece en encabezados formales y bloque de pago',
   CEDULA_JURIDICA          VARCHAR(40) NULL
-                           COMMENT 'Identificación fiscal del emisor: cédula jurídica, cédula física, DIMEX, RFC, NIT o RUC (ej. 3-105-919399)',
+                           COMMENT 'Identificación fiscal del emisor: cédula jurídica, cédula física, DIMEX, RFC, NIT o RUC (ej. 3-101-000000)',
   TELEFONO_WHATSAPP        VARCHAR(25) NULL
                            COMMENT 'Número de teléfono / WhatsApp del negocio (ej. +50688887777)',
   CORREO                   VARCHAR(254) NULL
@@ -178,7 +178,7 @@ CREATE TABLE IF NOT EXISTS negocios (
   GARANTIA_DEFECTO         TEXT NULL
                            COMMENT 'Texto prellenado de observaciones, condiciones o garantía para nuevas cotizaciones',
   VENDEDOR_DEFECTO         VARCHAR(100) NULL
-                           COMMENT 'Nombre, iniciales o código del vendedor / "Preparado por" por defecto (ej. MALFARO). Se prellena solo en nuevas cotizaciones',
+                           COMMENT 'Nombre, iniciales o código del vendedor / "Preparado por" por defecto. Se prellena solo en nuevas cotizaciones',
   NOTA_LEGAL_DEFECTO       TEXT NULL
                            COMMENT 'Cláusula o nota legal destacada al pie del PDF (ej. disponibilidad en bodega, condiciones de crédito)',
   COLOR_PRIMARIO           VARCHAR(20) NULL
@@ -201,7 +201,7 @@ CREATE TABLE IF NOT EXISTS negocios (
                            COMMENT 'Borrado lógico: 1=Activo, 0=Inactivo',
   KEY idx_negocios_usuario (USUARIO_ID),
   KEY idx_negocios_plantilla (PLANTILLA_ID)
-) ENGINE=InnoDB COMMENT='Perfil comercial y configuración por defecto de cada técnico o empresa';
+) ENGINE=InnoDB AUTO_INCREMENT=1 /*T![auto_id_cache] AUTO_ID_CACHE=1 */ COMMENT='Perfil comercial y configuración por defecto de cada técnico o empresa';
 
 -- -----------------------------------------------------------------------------
 -- 5. clientes
@@ -218,11 +218,11 @@ CREATE TABLE IF NOT EXISTS clientes (
   CODIGO_CLIENTE      VARCHAR(50) NULL
                       COMMENT 'Código interno, Id. de cliente o número de cédula del cliente (ej. CLI-042 o 3-002-123456)',
   COMPANIA            VARCHAR(150) NULL
-                      COMMENT 'Empresa, institución o asociación a la que pertenece el cliente (ej. Asociación de Desarrollo de Pocora)',
+                      COMMENT 'Empresa, institución o asociación a la que pertenece el cliente',
   DIRECCION           VARCHAR(255) NULL
                       COMMENT 'Dirección física del cliente para mostrar en "Cotizar para" o como lugar de entrega',
   CIUDAD              VARCHAR(100) NULL
-                      COMMENT 'Ciudad, cantón o provincia del cliente (ej. Siquirres, Limón)',
+                      COMMENT 'Ciudad, cantón o provincia del cliente (ej. San José, Costa Rica)',
   CORREO              VARCHAR(254) NULL
                       COMMENT 'Correo electrónico del cliente para mostrar en proformas formales o facilitar envíos',
   TELEFONO_WHATSAPP   VARCHAR(25) NULL
@@ -238,7 +238,7 @@ CREATE TABLE IF NOT EXISTS clientes (
   IS_ACTIVE           TINYINT(1) DEFAULT 1
                       COMMENT 'Borrado lógico: 1=Activo, 0=Eliminado',
   KEY idx_clientes_usuario_nombre (USUARIO_ID, NOMBRE)
-) ENGINE=InnoDB COMMENT='Directorio maestro de clientes frecuentes reutilizables al cotizar';
+) ENGINE=InnoDB AUTO_INCREMENT=1 /*T![auto_id_cache] AUTO_ID_CACHE=1 */ COMMENT='Directorio maestro de clientes frecuentes reutilizables al cotizar';
 
 -- -----------------------------------------------------------------------------
 -- 6. cotizaciones
@@ -307,7 +307,7 @@ CREATE TABLE IF NOT EXISTS cotizaciones (
   KEY idx_cotizaciones_usuario_fecha (USUARIO_ID, FECHA_EMISION),
   KEY idx_cotizaciones_usuario_consecutivo (USUARIO_ID, CONSECUTIVO),
   KEY idx_cotizaciones_plantilla (PLANTILLA_ID)
-) ENGINE=InnoDB COMMENT='Registro central de proformas, estados de cuenta y recibos';
+) ENGINE=InnoDB AUTO_INCREMENT=1 /*T![auto_id_cache] AUTO_ID_CACHE=1 */ COMMENT='Registro central de proformas, estados de cuenta y recibos';
 
 -- -----------------------------------------------------------------------------
 -- 7. cotizacion_metadatos
@@ -334,7 +334,7 @@ CREATE TABLE IF NOT EXISTS cotizacion_metadatos (
   CLIENTE_CORREO     VARCHAR(254) NULL
                      COMMENT 'Snapshot del correo electrónico del cliente al momento de emitir',
   VENDEDOR           VARCHAR(100) NULL
-                     COMMENT 'Vendedor, responsable o "Preparado por" de esta cotización (ej. MALFARO)',
+                     COMMENT 'Vendedor, responsable o "Preparado por" de esta cotización',
   ORDEN_COMPRA       VARCHAR(80) NULL
                      COMMENT 'Número de orden de compra o referencia interna del cliente (ej. OC-2026-014 o "No hay")',
   MEDIO_ENVIO        VARCHAR(100) NULL
@@ -356,7 +356,7 @@ CREATE TABLE IF NOT EXISTS cotizacion_metadatos (
   IS_ACTIVE          TINYINT(1) DEFAULT 1
                      COMMENT 'Borrado lógico: 1=Activo, 0=Inactivo',
   KEY idx_cot_meta_cotizacion (COTIZACION_ID)
-) ENGINE=InnoDB COMMENT='Metadatos comerciales, datos de plantilla y snapshot extendido del cliente por cotización';
+) ENGINE=InnoDB AUTO_INCREMENT=1 /*T![auto_id_cache] AUTO_ID_CACHE=1 */ COMMENT='Metadatos comerciales, datos de plantilla y snapshot extendido del cliente por cotización';
 
 -- -----------------------------------------------------------------------------
 -- 8. cotizacion_items
@@ -388,7 +388,7 @@ CREATE TABLE IF NOT EXISTS cotizacion_items (
   IS_ACTIVE       TINYINT(1) DEFAULT 1
                   COMMENT 'Borrado lógico: 1=Activa, 0=Eliminada',
   KEY idx_items_cotizacion_orden (COTIZACION_ID, ORDEN)
-) ENGINE=InnoDB COMMENT='Líneas o rubros individuales incluidos en cada cotización';
+) ENGINE=InnoDB AUTO_INCREMENT=1 /*T![auto_id_cache] AUTO_ID_CACHE=1 */ COMMENT='Líneas o rubros individuales incluidos en cada cotización';
 
 -- -----------------------------------------------------------------------------
 -- 9. abonos
@@ -421,7 +421,7 @@ CREATE TABLE IF NOT EXISTS abonos (
   IS_ACTIVE         TINYINT(1) DEFAULT 1
                     COMMENT 'Borrado lógico: 1=Válido (suma al TOTAL_ABONADO), 0=Anulado',
   KEY idx_abonos_cotizacion_fecha (COTIZACION_ID, FECHA_PAGO)
-) ENGINE=InnoDB COMMENT='Historial cronológico de abonos y adelantos por cotización';
+) ENGINE=InnoDB AUTO_INCREMENT=1 /*T![auto_id_cache] AUTO_ID_CACHE=1 */ COMMENT='Historial cronológico de abonos y adelantos por cotización';
 
 -- -----------------------------------------------------------------------------
 -- 10. suscripciones
@@ -455,4 +455,4 @@ CREATE TABLE IF NOT EXISTS suscripciones (
   IS_ACTIVE              TINYINT(1) DEFAULT 1
                          COMMENT 'Borrado lógico: 1=Activa, 0=Histórica/Inactiva',
   KEY idx_suscripciones_usuario_estado (USUARIO_ID, ESTADO)
-) ENGINE=InnoDB COMMENT='Planes de suscripción y límites mensuales de generación de documentos';
+) ENGINE=InnoDB AUTO_INCREMENT=1 /*T![auto_id_cache] AUTO_ID_CACHE=1 */ COMMENT='Planes de suscripción y límites mensuales de generación de documentos';
