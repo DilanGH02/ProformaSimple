@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Wallet, FilePlus2, FileText, Loader2 } from 'lucide-react'
 import Pagination from '../components/Pagination.jsx'
 import Toast from '../components/Toast.jsx'
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
 import HistorialKpis from '../components/historial/HistorialKpis.jsx'
 import HistorialMobileList from '../components/historial/HistorialMobileList.jsx'
 import HistorialTable from '../components/historial/HistorialTable.jsx'
@@ -49,6 +50,7 @@ export default function HistorialPage() {
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState('')
   const [toast, setToast] = useState(null)
+  const [pendingDelete, setPendingDelete] = useState(null)
 
   const handleSelectVista = (vistaKey) => {
     setPage(1)
@@ -109,15 +111,19 @@ export default function HistorialPage() {
     return () => clearTimeout(timer)
   }, [loadData, search])
 
-  const handleDelete = async (e, cot) => {
+  const handleDelete = (e, cot) => {
     e.preventDefault()
     e.stopPropagation()
-    if (!window.confirm(`¿Eliminar la cotización ${cot.consecutivoLabel} de ${cot.clienteNombre}?`)) {
-      return
-    }
+    setPendingDelete(cot)
+  }
+
+  const executeDelete = async () => {
+    if (!pendingDelete) return
+    const cot = pendingDelete
     setBusyId(cot.id)
     try {
       await cotizacionesApi.eliminar(cot.id)
+      setPendingDelete(null)
       setToast({ type: 'success', message: `Cotización ${cot.consecutivoLabel} eliminada.` })
       await loadData()
     } catch (err) {
@@ -230,7 +236,7 @@ export default function HistorialPage() {
               setPage(1)
             }}
             placeholder="Buscar cliente o #0001..."
-            className="w-full pl-10 pr-4 py-2 rounded-full bg-[var(--salcot-surface)] border border-[var(--salcot-border)] text-sm text-[var(--salcot-text)] placeholder:text-[var(--salcot-text-muted)] focus:outline-none focus:border-[var(--salcot-accent)] transition"
+            className="w-full pl-10 pr-4 py-2 rounded-full bg-[var(--salcot-surface)] border border-[var(--salcot-border)] text-sm text-[var(--salcot-text)] placeholder:text-[var(--salcot-placeholder)] focus:outline-none focus:border-[var(--salcot-accent)] transition"
           />
         </div>
       </div>
@@ -312,6 +318,20 @@ export default function HistorialPage() {
           />
         </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="¿Eliminar cotización?"
+        message={
+          pendingDelete
+            ? `Se eliminará ${pendingDelete.consecutivoLabel} de ${pendingDelete.clienteNombre} de tu historial.`
+            : ''
+        }
+        confirmLabel="Eliminar"
+        busy={Boolean(pendingDelete && busyId === pendingDelete.id)}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={executeDelete}
+      />
     </div>
   )
 }

@@ -6,9 +6,12 @@
     "androidScheme": "https"
   },
   "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native"
+    },
     "StatusBar": {
       "overlaysWebView": false,
-      "backgroundColor": "#190e2d",
+      "backgroundColor": "#09090d",
       "style": "DARK"
     },
     "SocialLogin": {

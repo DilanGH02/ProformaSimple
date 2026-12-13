@@ -173,7 +173,6 @@ export default function NegocioCuentaTab({ onToast }) {
                     autoComplete="current-password"
                     value={contrasenaActual}
                     onChange={(e) => setContrasenaActual(e.target.value)}
-                    placeholder="••••••••"
                     className="salcot-cell-input flex-1"
                   />
                   <button
@@ -201,7 +200,6 @@ export default function NegocioCuentaTab({ onToast }) {
                   autoComplete="new-password"
                   value={nuevaContrasena}
                   onChange={(e) => setNuevaContrasena(e.target.value)}
-                  placeholder={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
                   className="salcot-cell-input flex-1"
                 />
                 <button
@@ -225,7 +223,6 @@ export default function NegocioCuentaTab({ onToast }) {
                 autoComplete="new-password"
                 value={confirmarNueva}
                 onChange={(e) => setConfirmarNueva(e.target.value)}
-                placeholder="Repite la nueva contraseña"
                 className="salcot-cell-input"
               />
             </label>
@@ -375,7 +372,6 @@ export default function NegocioCuentaTab({ onToast }) {
                       autoComplete="current-password"
                       value={deletePassword}
                       onChange={(e) => setDeletePassword(e.target.value)}
-                      placeholder="Ingresa tu contraseña"
                       className="salcot-cell-input flex-1"
                     />
                     <button

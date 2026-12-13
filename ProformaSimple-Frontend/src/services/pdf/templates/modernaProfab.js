@@ -385,14 +385,28 @@ export function renderModernaProfab(cotizacion, negocio, suscripcion) {
 
   const payment = parsePaymentDetails(negocio?.datosPago)
   const methods = []
-  if (payment.sinpe) {
-    methods.push({ icon: 'phone', title: 'SINPE Móvil', details: [payment.sinpe] })
+  if (payment.sinpe || payment.sinpeName) {
+    methods.push({
+      icon: 'phone',
+      title: 'SINPE Móvil',
+      details: [payment.sinpe, payment.sinpeName].filter(Boolean),
+    })
   }
   if (payment.bank || payment.account || payment.holder) {
     methods.push({
       icon: 'bank',
       title: payment.bank || 'Transferencia bancaria',
       details: [payment.account, payment.holder && 'A nombre de: ' + payment.holder].filter(Boolean),
+    })
+  }
+  if (payment.checkPayee || payment.checkNote) {
+    methods.push({
+      icon: 'check',
+      title: 'Cheque',
+      details: [
+        payment.checkPayee && 'A nombre de: ' + payment.checkPayee,
+        payment.checkNote,
+      ].filter(Boolean),
     })
   }
 
@@ -407,6 +421,10 @@ export function renderModernaProfab(cotizacion, negocio, suscripcion) {
       doc.roundedRect(x + 1.3, top, 4.5, 7, 0.6, 0.6)
       doc.line(x + 2.7, top + 1, x + 4.4, top + 1)
       doc.line(x + 3.1, top + 6, x + 4, top + 6)
+    } else if (icon === 'check') {
+      doc.roundedRect(x, top + 1, 7, 5, 0.6, 0.6)
+      doc.line(x + 1.1, top + 2.6, x + 5.8, top + 2.6)
+      doc.line(x + 1.1, top + 4.2, x + 4.2, top + 4.2)
     } else {
       doc.triangle(x, top + 2.3, x + 3.5, top, x + 7, top + 2.3)
       for (const offset of [1.3, 3.5, 5.7]) {
@@ -417,18 +435,21 @@ export function renderModernaProfab(cotizacion, negocio, suscripcion) {
   }
 
   if (methods.length) {
-    const headingWidth = 58
+    const headingWidth = methods.length >= 3 ? 46 : 58
+    const availableWidth = width - headingWidth
     const cols = methods.map((method) => {
       const columnWidth =
         methods.length === 1
-          ? width - headingWidth
-          : method.icon === 'phone'
-            ? 52
-            : width - headingWidth - 52
-      const textWidth = columnWidth - 19
-      textStyle(9.5, 'bold')
+          ? availableWidth
+          : methods.length === 2
+            ? method.icon === 'phone'
+              ? 52
+              : availableWidth - 52
+            : availableWidth / methods.length
+      const textWidth = Math.max(22, columnWidth - 18)
+      textStyle(methods.length >= 3 ? 8.8 : 9.5, 'bold')
       const titleLinesLocal = doc.splitTextToSize(method.title, textWidth)
-      textStyle()
+      textStyle(methods.length >= 3 ? 8 : 8.8)
       const detailLines = method.details.flatMap((detail) => doc.splitTextToSize(detail, textWidth))
       return { ...method, columnWidth, titleLines: titleLinesLocal, detailLines }
     })
@@ -440,9 +461,9 @@ export function renderModernaProfab(cotizacion, negocio, suscripcion) {
     doc.setDrawColor(75)
     doc.setLineWidth(0.3)
     doc.roundedRect(margin, y, width, height, 1, 1)
-    drawPaymentIcon('card', margin + 7, y + (height - 7) / 2)
-    textStyle(11, 'bold')
-    doc.text('Formas de pago:', margin + 18, y + height / 2 + 1.4)
+    drawPaymentIcon('card', margin + (methods.length >= 3 ? 4.5 : 7), y + (height - 7) / 2)
+    textStyle(methods.length >= 3 ? 9.5 : 11, 'bold')
+    doc.text('Formas de pago:', margin + (methods.length >= 3 ? 13.5 : 18), y + height / 2 + 1.4)
 
     let x = margin + headingWidth
     const overflow = []
@@ -451,12 +472,12 @@ export function renderModernaProfab(cotizacion, negocio, suscripcion) {
       const details = detailLines.slice(0, 7 - tSlice.length)
       const textY = y + (height - (tSlice.length + details.length) * 4) / 2 + 3
       rule(x, y + 4, x, y + height - 4, 25, 0.3)
-      drawPaymentIcon(icon, x + 5, y + (height - 7) / 2)
-      textStyle(9.5, 'bold')
-      doc.text(tSlice, x + 15, textY, { lineHeightFactor: 1.19 })
-      textStyle()
+      drawPaymentIcon(icon, x + 4.5, y + (height - 7) / 2)
+      textStyle(methods.length >= 3 ? 8.8 : 9.5, 'bold')
+      doc.text(tSlice, x + 14, textY, { lineHeightFactor: 1.19 })
+      textStyle(methods.length >= 3 ? 8 : 8.8)
       if (details.length)
-        doc.text(details, x + 15, textY + tSlice.length * 4, { lineHeightFactor: 1.26 })
+        doc.text(details, x + 14, textY + tSlice.length * 4, { lineHeightFactor: 1.26 })
       overflow.push(...tl.slice(tSlice.length), ...detailLines.slice(details.length))
       x += columnWidth
     })

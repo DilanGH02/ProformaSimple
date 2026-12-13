@@ -58,7 +58,7 @@ export default function QuoteLineasSection({
                   maxLength={255}
                   value={item.descripcion}
                   onChange={(e) => onUpdateLine(idx, 'descripcion', e.target.value)}
-                  placeholder={`Trabajo o repuesto #${idx + 1}`}
+                  placeholder={`Descripción #${idx + 1}`}
                   className="salcot-input"
                 />
               </div>
@@ -158,7 +158,6 @@ export default function QuoteLineasSection({
               rows={2}
               value={notasGarantia}
               onChange={(e) => setNotasGarantia(e.target.value)}
-              placeholder="Garantía, tiempo de entrega o condiciones..."
               className="salcot-cell-input resize-none"
             />
           </label>

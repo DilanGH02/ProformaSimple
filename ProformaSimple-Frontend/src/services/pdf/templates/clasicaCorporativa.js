@@ -101,7 +101,7 @@ export function renderClasicaCorporativa(cotizacion, negocio, suscripcion) {
   const centerX = margin + logoBoxW + 3
   const centerW = width - logoBoxW - rightMetaW - 6
 
-  const logoH = drawBusinessLogo(doc, negocio?.logoUrl, margin + logoBoxW / 2, y, logoBoxW - 2, 24)
+  const logoH = drawBusinessLogo(doc, negocio?.logoUrl, margin + logoBoxW / 2, y, logoBoxW - 4, 22)
   if (!logoH) {
     fillRect(margin, y + 1, 24, 20, softFill)
     drawBox(margin, y + 1, 24, 20, 175, 0.2)
@@ -209,7 +209,8 @@ export function renderClasicaCorporativa(cotizacion, negocio, suscripcion) {
   // ---------------------------------------------------------------------------
   // 2. BLOQUE "COTIZAR PARA"
   // ---------------------------------------------------------------------------
-  const quoteForTop = Math.max(y + 26, cy + 2)
+  const logoBottom = y + (logoH || 21)
+  const quoteForTop = Math.max(logoBottom + 7.5, cy + 4)
   let qy = quoteForTop
   const quoteForLabelW = 24
   const quoteForValW = 86

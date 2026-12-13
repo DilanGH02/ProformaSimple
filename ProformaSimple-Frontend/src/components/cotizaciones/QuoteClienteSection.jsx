@@ -162,7 +162,6 @@ export default function QuoteClienteSection({
                   setClienteId(null)
                   setShowSuggestions(true)
                 }}
-                placeholder="Ej. Soda La Esquina"
                 className="salcot-cell-input"
               />
             </label>
@@ -201,7 +200,7 @@ export default function QuoteClienteSection({
               type="tel"
               value={clienteTelefono}
               onChange={(e) => setClienteTelefono(e.target.value)}
-              placeholder="+506 8888-7777"
+              placeholder="+506 8888-8888"
               className="salcot-cell-input font-mono-num"
             />
           </label>
@@ -214,7 +213,6 @@ export default function QuoteClienteSection({
             maxLength={2000}
             value={descripcionGeneral}
             onChange={(e) => setDescripcionGeneral(e.target.value)}
-            placeholder="Describe el trabajo, servicio o instrucciones especiales"
             className="salcot-cell-input resize-none"
           />
         </label>
@@ -253,7 +251,6 @@ export default function QuoteClienteSection({
                   <input
                     type="text"
                     maxLength={50}
-                    placeholder="N/A"
                     value={clienteCodigo}
                     onChange={(e) => setClienteCodigo(e.target.value)}
                     className="salcot-cell-input font-mono-num"
@@ -264,7 +261,6 @@ export default function QuoteClienteSection({
                   <input
                     type="text"
                     maxLength={150}
-                    placeholder="Ej. Asociación..."
                     value={clienteCompania}
                     onChange={(e) => setClienteCompania(e.target.value)}
                     className="salcot-cell-input"
@@ -275,7 +271,6 @@ export default function QuoteClienteSection({
                   <input
                     type="email"
                     maxLength={254}
-                    placeholder="cliente@correo.com"
                     value={clienteCorreo}
                     onChange={(e) => setClienteCorreo(e.target.value)}
                     className="salcot-cell-input"
@@ -289,7 +284,6 @@ export default function QuoteClienteSection({
                   <input
                     type="text"
                     maxLength={255}
-                    placeholder="Dirección física"
                     value={clienteDireccion}
                     onChange={(e) => setClienteDireccion(e.target.value)}
                     className="salcot-cell-input"
@@ -300,7 +294,6 @@ export default function QuoteClienteSection({
                   <input
                     type="text"
                     maxLength={100}
-                    placeholder="Ej. San José"
                     value={clienteCiudad}
                     onChange={(e) => setClienteCiudad(e.target.value)}
                     className="salcot-cell-input"
@@ -323,7 +316,6 @@ export default function QuoteClienteSection({
                       <input
                         type="text"
                         maxLength={100}
-                        placeholder="Ej. Carlos M."
                         value={vendedor}
                         onChange={(e) => setVendedor(e.target.value)}
                         className="salcot-cell-input"
@@ -336,7 +328,6 @@ export default function QuoteClienteSection({
                       <input
                         type="text"
                         maxLength={80}
-                        placeholder="No hay"
                         value={ordenCompra}
                         onChange={(e) => setOrdenCompra(e.target.value)}
                         className="salcot-cell-input"
@@ -349,7 +340,6 @@ export default function QuoteClienteSection({
                       <input
                         type="text"
                         maxLength={100}
-                        placeholder="Entrega directa"
                         value={medioEnvio}
                         onChange={(e) => setMedioEnvio(e.target.value)}
                         className="salcot-cell-input"
@@ -362,7 +352,7 @@ export default function QuoteClienteSection({
                       <input
                         type="text"
                         maxLength={150}
-                        placeholder="Contado / A convenir"
+                        placeholder="Contado / 30 días"
                         value={terminos}
                         onChange={(e) => setTerminos(e.target.value)}
                         className="salcot-cell-input"
@@ -375,7 +365,6 @@ export default function QuoteClienteSection({
                       <input
                         type="text"
                         maxLength={150}
-                        placeholder="15 días luego del pedido"
                         value={tiempoEntrega}
                         onChange={(e) => setTiempoEntrega(e.target.value)}
                         className="salcot-cell-input"
@@ -388,7 +377,6 @@ export default function QuoteClienteSection({
                       <input
                         type="text"
                         maxLength={150}
-                        placeholder="Donde indique el cliente"
                         value={lugarEntrega}
                         onChange={(e) => setLugarEntrega(e.target.value)}
                         className="salcot-cell-input"
@@ -422,7 +410,6 @@ export default function QuoteClienteSection({
                     maxLength={2000}
                     value={notaLegal}
                     onChange={(e) => setNotaLegal(e.target.value)}
-                    placeholder="Cláusula de disponibilidad o condiciones de crédito..."
                     className="salcot-cell-input resize-none"
                   />
                 </label>

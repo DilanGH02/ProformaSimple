@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import StatusBadge from '../components/StatusBadge.jsx'
 import Toast from '../components/Toast.jsx'
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
 import PdfPreviewDialog from '../components/common/PdfPreviewDialog.jsx'
 import AbonoModal from '../components/cotizaciones/AbonoModal.jsx'
 import DetalleAbonosPanel from '../components/cotizaciones/DetalleAbonosPanel.jsx'
@@ -46,6 +47,7 @@ export default function CotizacionDetallePage() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState(null)
+  const [confirmAction, setConfirmAction] = useState(null) // { type: 'delete-quote' } | { type: 'void-abono', abonoId }
   const [previewUrl, setPreviewUrl] = useState('')
   const [previewFileName, setPreviewFileName] = useState('documento-salcot.pdf')
   const previewDialog = useRef(null)
@@ -155,14 +157,16 @@ export default function CotizacionDetallePage() {
     }
   }
 
-  const handleAnularAbono = async (abonoId) => {
-    if (!window.confirm('¿Anular este abono? El saldo pendiente se recalculará automáticamente.')) {
-      return
-    }
+  const handleAnularAbono = (abonoId) => {
+    setConfirmAction({ type: 'void-abono', abonoId })
+  }
+
+  const executeAnularAbono = async (abonoId) => {
     setBusy(true)
     try {
       const updated = await cotizacionesApi.anularAbono(id, abonoId)
       setCotizacion(updated)
+      setConfirmAction(null)
       setToast({ type: 'success', message: 'Abono anulado y saldos recalculados.' })
     } catch (err) {
       setToast({ type: 'error', message: err.message })
@@ -200,8 +204,11 @@ export default function CotizacionDetallePage() {
     }
   }
 
-  const handleEliminarCotizacion = async () => {
-    if (!window.confirm('¿Archivar/eliminar esta cotización del historial?')) return
+  const handleEliminarCotizacion = () => {
+    setConfirmAction({ type: 'delete-quote' })
+  }
+
+  const executeEliminarCotizacion = async () => {
     setBusy(true)
     try {
       await cotizacionesApi.eliminar(id)
@@ -209,6 +216,7 @@ export default function CotizacionDetallePage() {
     } catch (err) {
       setToast({ type: 'error', message: err.message })
       setBusy(false)
+      setConfirmAction(null)
     }
   }
 
@@ -393,6 +401,30 @@ export default function CotizacionDetallePage() {
         busy={busy}
         onClose={() => setShowAbonoModal(false)}
         onSubmit={handleRegistrarAbono}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={
+          confirmAction?.type === 'void-abono'
+            ? '¿Anular este abono?'
+            : '¿Eliminar cotización?'
+        }
+        message={
+          confirmAction?.type === 'void-abono'
+            ? 'El abono se anulará y el saldo pendiente se recalculará automáticamente.'
+            : `Se archivará ${cotizacion.consecutivoLabel} de ${cotizacion.clienteNombre} y dejará de aparecer en tu historial.`
+        }
+        confirmLabel={confirmAction?.type === 'void-abono' ? 'Anular abono' : 'Eliminar'}
+        busy={busy}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          if (confirmAction?.type === 'void-abono') {
+            executeAnularAbono(confirmAction.abonoId)
+          } else if (confirmAction?.type === 'delete-quote') {
+            executeEliminarCotizacion()
+          }
+        }}
       />
     </div>
   )

@@ -13,7 +13,7 @@ export const TEMPLATE_FIELD_DEFS = {
   vendedor: {
     key: 'vendedor',
     label: 'Vendedor / Preparado por',
-    placeholder: 'Ej. Carlos M.',
+    placeholder: '',
     type: 'text',
     maxLength: 100,
     storage: 'form',
@@ -23,7 +23,7 @@ export const TEMPLATE_FIELD_DEFS = {
   ordenCompra: {
     key: 'ordenCompra',
     label: 'N.º Orden de compra',
-    placeholder: 'Ej. No hay',
+    placeholder: '',
     type: 'text',
     maxLength: 80,
     storage: 'config',
@@ -33,7 +33,7 @@ export const TEMPLATE_FIELD_DEFS = {
   medioEnvio: {
     key: 'medioEnvio',
     label: 'Medio de envío',
-    placeholder: 'Ej. Entrega directa',
+    placeholder: '',
     type: 'text',
     maxLength: 100,
     storage: 'config',
@@ -43,7 +43,7 @@ export const TEMPLATE_FIELD_DEFS = {
   terminos: {
     key: 'terminos',
     label: 'Términos / Condiciones de pago',
-    placeholder: 'Ej. A convenir / Crédito 30 días',
+    placeholder: 'Contado / 30 días',
     type: 'text',
     maxLength: 150,
     storage: 'config',
@@ -53,7 +53,7 @@ export const TEMPLATE_FIELD_DEFS = {
   tiempoEntrega: {
     key: 'tiempoEntrega',
     label: 'Tiempo de entrega',
-    placeholder: 'Ej. Quince días luego del pedido',
+    placeholder: '',
     type: 'text',
     maxLength: 150,
     storage: 'config',
@@ -63,7 +63,7 @@ export const TEMPLATE_FIELD_DEFS = {
   lugarEntrega: {
     key: 'lugarEntrega',
     label: 'Lugar de entrega',
-    placeholder: 'Ej. Donde indique el cliente',
+    placeholder: '',
     type: 'text',
     maxLength: 150,
     storage: 'config',
@@ -73,7 +73,7 @@ export const TEMPLATE_FIELD_DEFS = {
   garantia: {
     key: 'garantia',
     label: 'Garantía / Observaciones',
-    placeholder: 'Garantía en mano de obra o repuestos...',
+    placeholder: '',
     type: 'textarea',
     maxLength: 2000,
     storage: 'form',
@@ -83,8 +83,7 @@ export const TEMPLATE_FIELD_DEFS = {
   notaLegal: {
     key: 'notaLegal',
     label: 'Nota legal destacada al pie',
-    placeholder:
-      'Ej. Cotización válida por los días indicados. Precios sujetos a disponibilidad.',
+    placeholder: '',
     type: 'textarea',
     maxLength: 2000,
     storage: 'form',

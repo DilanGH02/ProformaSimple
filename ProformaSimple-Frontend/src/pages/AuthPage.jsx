@@ -301,7 +301,6 @@ export default function AuthPage() {
                         type="text"
                         value={nombreNegocio}
                         onChange={(e) => setNombreNegocio(e.target.value)}
-                        placeholder="Ej. Taller Frío Express"
                         className="salcot-cell-input"
                       />
                     </label>
@@ -321,7 +320,6 @@ export default function AuthPage() {
                       autoComplete="email"
                       value={correo}
                       onChange={(e) => setCorreo(e.target.value)}
-                      placeholder="nombre@correo.com"
                       className="salcot-cell-input"
                     />
                   </label>
@@ -366,9 +364,7 @@ export default function AuthPage() {
                           value={contrasena}
                           onChange={(e) => setContrasena(e.target.value)}
                           placeholder={
-                            mode === 'login'
-                              ? '••••••••'
-                              : `Mínimo ${MIN_PASSWORD_LENGTH} caracteres`
+                            mode === 'login' ? undefined : `Mín. ${MIN_PASSWORD_LENGTH} caracteres`
                           }
                           className="salcot-cell-input flex-1"
                         />
@@ -406,7 +402,6 @@ export default function AuthPage() {
                           autoComplete="new-password"
                           value={confirmarContrasena}
                           onChange={(e) => setConfirmarContrasena(e.target.value)}
-                          placeholder="Repite tu contraseña"
                           className="salcot-cell-input flex-1"
                         />
                         <button

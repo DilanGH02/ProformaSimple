@@ -22,6 +22,7 @@
     --salcot-text: #0f111a;
     --salcot-text-2: #43495c;
     --salcot-text-muted: #6c7387;
+    --salcot-placeholder: rgba(15, 17, 26, 0.27);
     --salcot-accent: #7c3aed;
     --salcot-accent-hover: #6d28d9;
     --salcot-accent-soft: rgba(124, 58, 237, 0.11);
@@ -48,6 +49,7 @@
     --salcot-text: #ffffff;
     --salcot-text-2: #d6d6e0;
     --salcot-text-muted: #9393a3;
+    --salcot-placeholder: rgba(255, 255, 255, 0.23);
     --salcot-accent: #9146ff;
     --salcot-accent-hover: #a569ff;
     --salcot-accent-soft: rgba(145, 70, 255, 0.18);
@@ -368,7 +370,7 @@
   .business-field::placeholder,
   .quote-number::placeholder,
   .salcot-input::placeholder {
-    color: var(--salcot-text-muted);
+    color: var(--salcot-placeholder);
     font-weight: 400;
   }
 
@@ -450,7 +452,7 @@
   }
 
   .salcot-cell-input::placeholder {
-    color: var(--salcot-text-muted);
+    color: var(--salcot-placeholder);
     font-weight: 400;
   }
 
@@ -796,9 +798,15 @@
   border-color: #a855f7;
 }
 
+input::placeholder,
+textarea::placeholder {
+  color: var(--salcot-placeholder);
+  font-weight: 400;
+}
+
 :root[data-theme='dark'] input::placeholder,
 :root[data-theme='dark'] textarea::placeholder {
-  color: #8b8b9e;
+  color: var(--salcot-placeholder);
 }
 
 :root[data-theme='dark'] select option {

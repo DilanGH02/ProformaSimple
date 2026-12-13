@@ -97,7 +97,6 @@ export default function NegocioInfoTab({
               type="text"
               required
               id="business-name"
-              placeholder="Ej. Servicios Técnicos del Norte"
               value={form.nombre}
               onChange={(e) => patchForm({ ...form, nombre: e.target.value })}
               className="salcot-cell-input"
@@ -110,7 +109,6 @@ export default function NegocioInfoTab({
               <input
                 type="text"
                 maxLength={150}
-                placeholder="Ej. Mi Empresa S.R.L."
                 className="salcot-cell-input"
                 value={form.razonSocial}
                 onChange={(e) => patchForm({ ...form, razonSocial: e.target.value })}
@@ -121,7 +119,7 @@ export default function NegocioInfoTab({
               <input
                 type="text"
                 maxLength={40}
-                placeholder="Ej. 3-101-000000"
+                placeholder="3-101-000000"
                 className="salcot-cell-input font-mono-num"
                 value={form.cedulaJuridica}
                 onChange={(e) => patchForm({ ...form, cedulaJuridica: e.target.value })}
@@ -141,7 +139,7 @@ export default function NegocioInfoTab({
                 type="tel"
                 autoComplete="tel"
                 maxLength={25}
-                placeholder={form.pais === 'CR' ? '+506 8888-1234' : '+código y número'}
+                placeholder={form.pais === 'CR' ? '+506 8888-8888' : '+000 0000-0000'}
                 value={form.telefonoWhatsapp}
                 onChange={(e) => patchForm({ ...form, telefonoWhatsapp: e.target.value })}
                 className="salcot-cell-input font-mono-num"
@@ -155,7 +153,6 @@ export default function NegocioInfoTab({
                 type="email"
                 autoComplete="email"
                 maxLength={254}
-                placeholder="contacto@minegocio.com"
                 className="salcot-cell-input"
                 value={form.correo}
                 onChange={(e) => patchForm({ ...form, correo: e.target.value })}
@@ -171,7 +168,6 @@ export default function NegocioInfoTab({
               type="text"
               autoComplete="street-address"
               maxLength={255}
-              placeholder="Cantón, provincia, país"
               className="salcot-cell-input"
               value={form.direccion}
               onChange={(e) => patchForm({ ...form, direccion: e.target.value })}

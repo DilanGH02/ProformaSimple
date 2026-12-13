@@ -25,6 +25,7 @@ import {
 import TemplateCarousel from '../components/TemplateCarousel.jsx'
 import PdfPreviewDialog from '../components/common/PdfPreviewDialog.jsx'
 import YesNoToggle from '../components/common/YesNoToggle.jsx'
+import { PaymentMethodsFields } from '../components/negocio/NegocioPagosTab.jsx'
 import { MAX_LOGO_SIZE_BYTES, MAX_LOGO_SIZE_MB } from '../config/logo.js'
 import { useAuth } from '../hooks/useAuth.js'
 import { useTheme } from '../hooks/useTheme.js'
@@ -545,7 +546,6 @@ export default function OnboardingPage() {
                           maxLength={150}
                           value={form.nombre}
                           onChange={(e) => setForm((prev) => ({ ...prev, nombre: e.target.value }))}
-                          placeholder="Ej. Servicios Técnicos del Norte"
                           className="salcot-cell-input"
                         />
                       </label>
@@ -561,7 +561,6 @@ export default function OnboardingPage() {
                           onChange={(e) =>
                             setForm((prev) => ({ ...prev, razonSocial: e.target.value }))
                           }
-                          placeholder="Ej. Mi Empresa S.R.L."
                           className="salcot-cell-input"
                         />
                       </label>
@@ -575,7 +574,7 @@ export default function OnboardingPage() {
                           onChange={(e) =>
                             setForm((prev) => ({ ...prev, cedulaJuridica: e.target.value }))
                           }
-                          placeholder="Ej. 3-101-000000"
+                          placeholder="3-101-000000"
                           className="salcot-cell-input"
                         />
                       </label>
@@ -606,7 +605,6 @@ export default function OnboardingPage() {
                           maxLength={254}
                           value={form.correo}
                           onChange={(e) => setForm((prev) => ({ ...prev, correo: e.target.value }))}
-                          placeholder="tucorreo@gmail.com"
                           className="salcot-cell-input"
                         />
                       </label>
@@ -622,7 +620,6 @@ export default function OnboardingPage() {
                           onChange={(e) =>
                             setForm((prev) => ({ ...prev, direccion: e.target.value }))
                           }
-                          placeholder="Ej. San José, Costa Rica"
                           className="salcot-cell-input"
                         />
                       </label>
@@ -1037,105 +1034,15 @@ export default function OnboardingPage() {
                   <div className="flex items-center gap-2">
                     <CreditCard className="w-4 h-4 text-[var(--salcot-text-muted)] shrink-0" />
                     <h2 className="text-base sm:text-xl font-extrabold text-[var(--salcot-text)]">
-                      Datos para recibir pagos
+                      Formas de pago
                     </h2>
                   </div>
                   <p className="text-xs text-[var(--salcot-text-muted)]">
-                    Opcional · Se imprimen en el bloque de pago de tus PDFs.
+                    Opcional · Activa los métodos que aceptas para incluirlos en tus PDFs.
                   </p>
                 </div>
 
-                <div className="space-y-3">
-                  <div className="salcot-group">
-                    <div className="salcot-group-row grid grid-cols-2 divide-x divide-[var(--salcot-border)]">
-                      <label className="salcot-cell cursor-text">
-                        <span className="salcot-cell-label">SINPE Móvil</span>
-                        <input
-                          type="tel"
-                          value={payment.sinpe}
-                          onChange={(e) =>
-                            setPayment((prev) => ({ ...prev, sinpe: e.target.value }))
-                          }
-                          placeholder="8888-8888"
-                          className="salcot-cell-input"
-                        />
-                      </label>
-                      <label className="salcot-cell cursor-text">
-                        <span className="salcot-cell-label">Nombre SINPE</span>
-                        <input
-                          type="text"
-                          value={payment.sinpeName || ''}
-                          onChange={(e) =>
-                            setPayment((prev) => ({ ...prev, sinpeName: e.target.value }))
-                          }
-                          placeholder="Ej. Carlos Mora"
-                          className="salcot-cell-input"
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="salcot-group">
-                    <div className="salcot-group-row grid grid-cols-2 divide-x divide-[var(--salcot-border)]">
-                      <label className="salcot-cell cursor-text">
-                        <span className="salcot-cell-label">Banco</span>
-                        <input
-                          type="text"
-                          value={payment.bank}
-                          onChange={(e) =>
-                            setPayment((prev) => ({ ...prev, bank: e.target.value }))
-                          }
-                          placeholder="BAC / BCR / BN"
-                          className="salcot-cell-input"
-                        />
-                      </label>
-                      <label className="salcot-cell cursor-text">
-                        <span className="salcot-cell-label">IBAN / Cuenta</span>
-                        <input
-                          type="text"
-                          value={payment.account}
-                          onChange={(e) =>
-                            setPayment((prev) => ({ ...prev, account: e.target.value }))
-                          }
-                          placeholder="CR00 0000 0000..."
-                          className="salcot-cell-input"
-                        />
-                      </label>
-                    </div>
-
-                    <div className="salcot-group-row">
-                      <label className="salcot-cell cursor-text">
-                        <span className="salcot-cell-label">Titular de la cuenta</span>
-                        <input
-                          type="text"
-                          value={payment.holder}
-                          onChange={(e) =>
-                            setPayment((prev) => ({ ...prev, holder: e.target.value }))
-                          }
-                          placeholder="Nombre o razón social"
-                          className="salcot-cell-input"
-                        />
-                      </label>
-                    </div>
-
-                    <div className="salcot-group-row">
-                      <label className="salcot-cell cursor-text">
-                        <span className="salcot-cell-label">
-                          Cheque u otras instrucciones (opcional)
-                        </span>
-                        <textarea
-                          rows={2}
-                          value={payment.other}
-                          onChange={(e) =>
-                            setPayment((prev) => ({ ...prev, other: e.target.value }))
-                          }
-                          placeholder="Ej. Favor emitir pago a nombre de Mi Empresa S.R.L."
-                          className="salcot-cell-input resize-none"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </div>
+                <PaymentMethodsFields payment={payment} patchPayment={setPayment} />
 
                 <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--salcot-border)]">
                   <button
@@ -1258,7 +1165,6 @@ export default function OnboardingPage() {
                         onChange={(e) =>
                           setForm((prev) => ({ ...prev, garantiaDefecto: e.target.value }))
                         }
-                        placeholder="Ej. Garantía de 90 días en mano de obra."
                         className="salcot-cell-input resize-none"
                       />
                     </label>

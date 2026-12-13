@@ -104,7 +104,7 @@ export default function AbonoModal({
               type="text"
               value={abonoForm.referencia}
               onChange={(e) => setAbonoForm({ ...abonoForm, referencia: e.target.value })}
-              placeholder="Ej. SINPE-908812"
+              placeholder="# comprobante"
               className="business-field"
             />
           </label>
@@ -115,7 +115,6 @@ export default function AbonoModal({
               type="text"
               value={abonoForm.nota}
               onChange={(e) => setAbonoForm({ ...abonoForm, nota: e.target.value })}
-              placeholder="Ej. Segundo tracto al entregar repuesto"
               className="business-field"
             />
           </label>
