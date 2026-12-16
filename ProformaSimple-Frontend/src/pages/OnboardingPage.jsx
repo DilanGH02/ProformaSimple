@@ -29,15 +29,13 @@ import { PaymentMethodsFields } from '../components/negocio/NegocioPagosTab.jsx'
 import { MAX_LOGO_SIZE_BYTES, MAX_LOGO_SIZE_MB } from '../config/logo.js'
 import { useAuth } from '../hooks/useAuth.js'
 import { useTheme } from '../hooks/useTheme.js'
-import { DEFAULT_TEMPLATE_ID } from '../services/pdf/registry.js'
 import {
-  buildCotizacionPdf,
   buildSampleQuoteForPreview,
   COLOR_PRESETS,
+  DEFAULT_TEMPLATE_ID,
   getSupportedFieldsForTemplate,
   getTemplateById,
-  prepareNegocioForPdf,
-} from '../services/pdfService.js'
+} from '../services/pdf/templateMeta.js'
 import { negocioApi } from '../services/profabApi.js'
 import { COUNTRY_PRESETS, TERMINOS_DOCUMENTO } from '../utils/formatters.js'
 import { formatPaymentDetails, parsePaymentDetails } from '../utils/paymentDetails.js'
@@ -224,6 +222,7 @@ export default function OnboardingPage() {
     setPreviewLoading(true)
     previewDialog.current?.showModal()
     try {
+      const { buildCotizacionPdf, prepareNegocioForPdf } = await import('../services/pdfService.js')
       const draftNegocio = await prepareNegocioForPdf({
         ...negocio,
         ...form,

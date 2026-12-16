@@ -1,5 +1,5 @@
 import { Eye, LayoutTemplate, Palette } from 'lucide-react'
-import { COLOR_PRESETS } from '../../services/pdfService.js'
+import { COLOR_PRESETS } from '../../services/pdf/templateMeta.js'
 import TemplateCarousel from '../TemplateCarousel.jsx'
 import YesNoToggle from '../common/YesNoToggle.jsx'
 

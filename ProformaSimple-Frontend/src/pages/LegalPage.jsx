@@ -116,7 +116,7 @@ export default function LegalPage({ type = 'privacidad' }) {
 
   return (
     <div className="min-h-screen bg-[var(--salcot-canvas)] text-[var(--salcot-text)] flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-[var(--salcot-border)] bg-[var(--salcot-surface)]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[var(--salcot-border)] bg-[var(--salcot-surface)]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <button
             type="button"

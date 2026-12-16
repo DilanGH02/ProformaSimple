@@ -1,14 +1,25 @@
 import { useEffect, useState } from 'react'
 import { Check, Download, ExternalLink, FileText, Loader2, Share2, X } from 'lucide-react'
-import * as pdfjsLib from 'pdfjs-dist'
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import {
   isNativeApp,
   savePdfFromUrlToDeviceNatively,
   sharePdfFromUrlNatively,
 } from '../../services/nativeBridge.js'
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
+let pdfjsLibPromise = null
+
+async function loadPdfJs() {
+  if (!pdfjsLibPromise) {
+    pdfjsLibPromise = Promise.all([
+      import('pdfjs-dist'),
+      import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+    ]).then(([lib, workerMod]) => {
+      lib.GlobalWorkerOptions.workerSrc = workerMod.default
+      return lib
+    })
+  }
+  return pdfjsLibPromise
+}
 
 export default function PdfPreviewDialog({
   dialogRef,
@@ -32,7 +43,7 @@ export default function PdfPreviewDialog({
 
     async function renderPdfPages() {
       try {
-        const response = await fetch(previewUrl)
+        const [pdfjsLib, response] = await Promise.all([loadPdfJs(), fetch(previewUrl)])
         const buffer = await response.arrayBuffer()
         if (cancelled) return
 
@@ -40,7 +51,7 @@ export default function PdfPreviewDialog({
         pdfDoc = await loadingTask.promise
         if (cancelled) return
 
-        const dpr = Math.min(window.devicePixelRatio || 1.5, 2.2)
+        const dpr = Math.min(window.devicePixelRatio || 1.5, 2)
         const targetWidth = Math.min(window.innerWidth - 32, 820)
         const pages = []
 

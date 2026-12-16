@@ -8,13 +8,10 @@ import QuoteLineasSection from '../components/cotizaciones/QuoteLineasSection.js
 import QuoteTotalesSidebar from '../components/cotizaciones/QuoteTotalesSidebar.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 import {
-  buildCotizacionPdf,
+  DEFAULT_TEMPLATE_ID,
   getTemplateById,
   isTemplateFieldEnabled,
-  prepareNegocioForPdf,
-  shareOrDownloadCotizacionPdf,
-} from '../services/pdfService.js'
-import { DEFAULT_TEMPLATE_ID } from '../services/pdf/registry.js'
+} from '../services/pdf/templateMeta.js'
 import { clientesApi, cotizacionesApi } from '../services/profabApi.js'
 import { formatConsecutivo, todayIsoDate } from '../utils/formatters.js'
 
@@ -215,6 +212,7 @@ export default function CrearCotizacionPage() {
 
   const handlePreview = async () => {
     try {
+      const { buildCotizacionPdf, prepareNegocioForPdf } = await import('../services/pdfService.js')
       const pdfNegocio = await prepareNegocioForPdf(negocio)
       const { doc } = buildCotizacionPdf(
         {
@@ -366,6 +364,7 @@ export default function CrearCotizacionPage() {
       if (isEditing) {
         const updated = await cotizacionesApi.actualizar(editId, commonPayload)
         if (openWhatsApp !== null) {
+          const { shareOrDownloadCotizacionPdf } = await import('../services/pdfService.js')
           await shareOrDownloadCotizacionPdf(updated, negocio, suscripcion, openWhatsApp)
         }
         setToast({
@@ -392,6 +391,7 @@ export default function CrearCotizacionPage() {
           })
           setTimeout(() => navigate('/historial'), 950)
         } else {
+          const { shareOrDownloadCotizacionPdf } = await import('../services/pdfService.js')
           await shareOrDownloadCotizacionPdf(created, negocio, suscripcion, openWhatsApp)
           await refreshSession()
           setToast({

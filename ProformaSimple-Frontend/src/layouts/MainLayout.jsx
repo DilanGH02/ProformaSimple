@@ -174,8 +174,6 @@ export default function MainLayout() {
         className="md:hidden fixed bottom-0 inset-x-0 z-40 safe-bottom border-t border-[var(--salcot-border)]"
         style={{
           background: 'var(--salcot-nav-bg)',
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
         }}
       >
         <div className="grid grid-cols-3 items-center h-[3.85rem] px-2">
@@ -245,7 +243,7 @@ export default function MainLayout() {
           aria-modal="true"
           aria-labelledby="logout-confirm-title"
           onClick={() => !loggingOut && setShowLogoutConfirm(false)}
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-black/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}

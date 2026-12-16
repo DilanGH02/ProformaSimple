@@ -8,6 +8,23 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/') || id.includes('node_modules/react-router')) {
+              return 'react-vendor'
+            }
+            if (id.includes('node_modules/pdfjs-dist/')) {
+              return 'pdf-viewer'
+            }
+            if (id.includes('node_modules/jspdf/') || id.includes('node_modules/html2canvas/')) {
+              return 'pdf-generator'
+            }
+          },
+        },
+      },
+    },
     server: {
       proxy: {
         '/api': {

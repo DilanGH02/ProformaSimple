@@ -20,13 +20,7 @@ import DetalleAbonosPanel from '../components/cotizaciones/DetalleAbonosPanel.js
 import DetalleMetricas from '../components/cotizaciones/DetalleMetricas.jsx'
 import DetalleTrabajoCard from '../components/cotizaciones/DetalleTrabajoCard.jsx'
 import { useAuth } from '../hooks/useAuth.js'
-import {
-  buildCotizacionPdf,
-  getTemplateById,
-  prepareNegocioForPdf,
-  shareOrDownloadAbonoPdf,
-  shareOrDownloadCotizacionPdf,
-} from '../services/pdfService.js'
+import { getTemplateById } from '../services/pdf/templateMeta.js'
 import { cotizacionesApi } from '../services/profabApi.js'
 import {
   formatDateShort,
@@ -178,6 +172,7 @@ export default function CotizacionDetallePage() {
   const handlePreviewPdf = async () => {
     if (!cotizacion) return
     try {
+      const { buildCotizacionPdf, prepareNegocioForPdf } = await import('../services/pdfService.js')
       const pdfNegocio = await prepareNegocioForPdf(negocio)
       const { doc, filename } = buildCotizacionPdf(cotizacion, pdfNegocio, suscripcion)
       const blob = doc.output('blob')
@@ -192,6 +187,7 @@ export default function CotizacionDetallePage() {
   const handleDownloadPdf = async () => {
     if (!cotizacion) return
     try {
+      const { shareOrDownloadCotizacionPdf } = await import('../services/pdfService.js')
       const res = await shareOrDownloadCotizacionPdf(cotizacion, negocio, suscripcion, false)
       if (res?.savedToDevice) {
         setToast({
@@ -331,7 +327,10 @@ export default function CotizacionDetallePage() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => shareOrDownloadCotizacionPdf(cotizacion, negocio, suscripcion, true)}
+              onClick={async () => {
+                const { shareOrDownloadCotizacionPdf } = await import('../services/pdfService.js')
+                await shareOrDownloadCotizacionPdf(cotizacion, negocio, suscripcion, true)
+              }}
               className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl profab-btn-primary text-white text-xs sm:text-sm font-extrabold transition cursor-pointer"
             >
               <Send className="w-4 h-4" />
@@ -382,9 +381,10 @@ export default function CotizacionDetallePage() {
             setAbonoForm((prev) => ({ ...prev, monto: '', fechaPago: todayIsoDate() }))
             setShowAbonoModal(true)
           }}
-          onDownloadAbono={(abono) =>
-            shareOrDownloadAbonoPdf(cotizacion, abono, negocio, suscripcion)
-          }
+          onDownloadAbono={async (abono) => {
+            const { shareOrDownloadAbonoPdf } = await import('../services/pdfService.js')
+            await shareOrDownloadAbonoPdf(cotizacion, abono, negocio, suscripcion)
+          }}
           onAnularAbono={handleAnularAbono}
         />
 

@@ -1,233 +1,36 @@
 import { renderClasicaCorporativa } from './templates/clasicaCorporativa.js'
 import { renderModernaProfab } from './templates/modernaProfab.js'
 import { renderProformaComercial } from './templates/proformaComercial.js'
-import { todayIsoDate } from '../../utils/formatters.js'
+import {
+  buildSampleQuoteForPreview,
+  COLOR_PRESETS,
+  DEFAULT_TEMPLATE_ID,
+  getSupportedFieldsForTemplate,
+  isTemplateFieldEnabled,
+  PDF_TEMPLATES as TEMPLATE_METAS,
+  TEMPLATE_FIELD_DEFS,
+} from './templateMeta.js'
 
-export const DEFAULT_TEMPLATE_ID = 'moderna_profab'
-
-/**
- * Definición centralizada de campos opcionales configurables con interruptor Sí / No.
- * Cada plantilla declara cuáles campos soporta en `supportedFields`.
- */
-export const TEMPLATE_FIELD_DEFS = {
-  vendedor: {
-    key: 'vendedor',
-    label: 'Vendedor / Preparado por',
-    placeholder: '',
-    type: 'text',
-    maxLength: 100,
-    storage: 'form',
-    formKey: 'vendedorDefecto',
-    hint: 'Aparece como "Preparado por" / "Responsable" en la cotización.',
-  },
-  ordenCompra: {
-    key: 'ordenCompra',
-    label: 'N.º Orden de compra',
-    placeholder: '',
-    type: 'text',
-    maxLength: 80,
-    storage: 'config',
-    configKey: 'ordenCompraDefecto',
-    hint: 'Referencia de orden de compra del cliente.',
-  },
-  medioEnvio: {
-    key: 'medioEnvio',
-    label: 'Medio de envío',
-    placeholder: '',
-    type: 'text',
-    maxLength: 100,
-    storage: 'config',
-    configKey: 'medioEnvioDefecto',
-    hint: 'Transporte o modalidad de entrega.',
-  },
-  terminos: {
-    key: 'terminos',
-    label: 'Términos / Condiciones de pago',
-    placeholder: 'Contado / 30 días',
-    type: 'text',
-    maxLength: 150,
-    storage: 'config',
-    configKey: 'terminosDefecto',
-    hint: 'Condiciones comerciales o plazo de pago.',
-  },
-  tiempoEntrega: {
-    key: 'tiempoEntrega',
-    label: 'Tiempo de entrega',
-    placeholder: '',
-    type: 'text',
-    maxLength: 150,
-    storage: 'config',
-    configKey: 'tiempoEntregaDefecto',
-    hint: 'Plazo estimado de entrega del trabajo o pedido.',
-  },
-  lugarEntrega: {
-    key: 'lugarEntrega',
-    label: 'Lugar de entrega',
-    placeholder: '',
-    type: 'text',
-    maxLength: 150,
-    storage: 'config',
-    configKey: 'lugarEntregaDefecto',
-    hint: 'Sitio donde se entregará el producto o servicio.',
-  },
-  garantia: {
-    key: 'garantia',
-    label: 'Garantía / Observaciones',
-    placeholder: '',
-    type: 'textarea',
-    maxLength: 2000,
-    storage: 'form',
-    formKey: 'garantiaDefecto',
-    hint: 'Bloque de observaciones o garantía del servicio.',
-  },
-  notaLegal: {
-    key: 'notaLegal',
-    label: 'Nota legal destacada al pie',
-    placeholder: '',
-    type: 'textarea',
-    maxLength: 2000,
-    storage: 'form',
-    formKey: 'notaLegalDefecto',
-    hint: 'Cláusula comercial destacada al pie del PDF (en rojo en Clásica Corporativa).',
-  },
+const RENDERERS = {
+  moderna_profab: renderModernaProfab,
+  clasica_corporativa: renderClasicaCorporativa,
+  proforma_comercial: renderProformaComercial,
 }
 
-export const PDF_TEMPLATES = [
-  {
-    id: 'moderna_profab',
-    nombre: 'Moderna Salcot',
-    subtitulo: 'Limpia y rápida para servicios técnicos',
-    descripcion:
-      'Encabezado moderno con íconos de contacto, bloque de trabajo y formas de pago visuales (SINPE / IBAN). Ideal para técnicos independientes.',
-    tier: 'FREE',
-    defaultColor: '#1f2937',
-    tags: ['Servicios', 'SINPE / IBAN', 'Minimalista'],
-    supportedFields: ['garantia', 'notaLegal'],
-    render: renderModernaProfab,
-  },
-  {
-    id: 'clasica_corporativa',
-    nombre: 'Clásica Corporativa',
-    subtitulo: 'Formato empresarial completo tipo Excel',
-    descripcion:
-      'Incluye razón social, cédula jurídica, bloque "Cotizar para", franja de Vendedor / Orden de compra / Medio de envío / Términos, cuadro de pago y nota legal en rojo.',
-    tier: 'FREE',
-    defaultColor: '#1f2937',
-    tags: ['Empresas', 'Licitaciones', 'Cédula jurídica'],
-    supportedFields: ['vendedor', 'ordenCompra', 'medioEnvio', 'terminos', 'notaLegal'],
-    render: renderClasicaCorporativa,
-  },
-  {
-    id: 'proforma_comercial',
-    nombre: 'Proforma Comercial',
-    subtitulo: 'Tabla formal con entrega y responsable',
-    descripcion:
-      'Diseño tipo factura proforma tradicional con cuadrícula de cliente, condiciones de pago, responsable, tiempo y lugar de entrega.',
-    tier: 'FREE',
-    defaultColor: '#4b5563',
-    tags: ['Comercial', 'Entregas', 'Proveedores'],
-    supportedFields: [
-      'vendedor',
-      'ordenCompra',
-      'terminos',
-      'tiempoEntrega',
-      'lugarEntrega',
-      'garantia',
-      'notaLegal',
-    ],
-    render: renderProformaComercial,
-  },
-]
-
-export const COLOR_PRESETS = [
-  { value: '', label: 'Nativo', hex: '#1f2937' },
-  { value: '#1f2937', label: 'Carbón', hex: '#1f2937' },
-  { value: '#1e3a8a', label: 'Azul marino', hex: '#1e3a8a' },
-  { value: '#14532d', label: 'Verde bosque', hex: '#14532d' },
-  { value: '#5b21b6', label: 'Violeta', hex: '#5b21b6' },
-  { value: '#991b1b', label: 'Rojo vino', hex: '#991b1b' },
-]
+export const PDF_TEMPLATES = TEMPLATE_METAS.map((meta) => ({
+  ...meta,
+  render: RENDERERS[meta.id] || renderModernaProfab,
+}))
 
 export function getTemplateById(id) {
   return PDF_TEMPLATES.find((t) => t.id === id) || PDF_TEMPLATES[0]
 }
 
-export function getSupportedFieldsForTemplate(templateId) {
-  const tpl = getTemplateById(templateId)
-  return (tpl.supportedFields || [])
-    .map((key) => TEMPLATE_FIELD_DEFS[key])
-    .filter(Boolean)
-}
-
-export function isTemplateFieldEnabled(negocio, templateId, fieldKey) {
-  const tpl = getTemplateById(templateId)
-  if (!tpl.supportedFields?.includes(fieldKey)) return false
-  const camposActivos = negocio?.plantillaConfig?.camposActivos
-  if (camposActivos && typeof camposActivos === 'object' && fieldKey in camposActivos) {
-    return Boolean(camposActivos[fieldKey])
-  }
-  return true
-}
-
-export function buildSampleQuoteForPreview(negocio) {
-  const today = todayIsoDate()
-  const cfg = negocio?.plantillaConfig || {}
-  const aplicaImpuesto = Boolean(negocio?.aplicaImpuestoDefecto)
-  const pct = Number(negocio?.impuestoPorcentaje ?? 13)
-  const subtotal = 120000
-  const montoImpuesto = aplicaImpuesto ? Math.round((subtotal * pct) / 100) : 0
-  const total = subtotal + montoImpuesto
-
-  return {
-    consecutivo: negocio?.siguienteConsecutivo || 1,
-    consecutivoLabel: `#${String(negocio?.siguienteConsecutivo || 1).padStart(4, '0')}`,
-    plantillaPdf: negocio?.plantillaPdf || DEFAULT_TEMPLATE_ID,
-    clienteNombre: 'COMERCIAL EJEMPLO S.A.',
-    clienteCodigo: 'N/A',
-    clienteCompania: 'Servicios Comerciales Ejemplo',
-    clienteDireccion: 'Avenida Central, Edificio 4',
-    clienteCiudad: 'San José',
-    clienteCorreo: 'tucorreo@gmail.com',
-    clienteTelefono: '+506 8888-8888',
-    vendedor: negocio?.vendedorDefecto || 'VENTAS',
-    ordenCompra: cfg.ordenCompraDefecto || 'No hay',
-    medioEnvio: cfg.medioEnvioDefecto || 'Entrega directa',
-    terminos: cfg.terminosDefecto || 'Contado / A convenir',
-    fechaEmision: today,
-    validezDias: Number(negocio?.validezDiasDefecto ?? 15),
-    descripcionGeneral: 'Suministro y mantenimiento general según requerimiento del cliente.',
-    notasGarantia: negocio?.garantiaDefecto || 'Garantía de 90 días en mano de obra.',
-    notaLegal:
-      negocio?.notaLegalDefecto ||
-      'Cotización válida por el plazo indicado. Precios sujetos a disponibilidad.',
-    items: [
-      {
-        descripcion: 'SERVICIO DE MANTENIMIENTO PREVENTIVO',
-        cantidad: 1,
-        precioUnitario: 45000,
-        monto: 45000,
-      },
-      {
-        descripcion: 'INSTALACIÓN Y REVISIÓN DE EQUIPO',
-        cantidad: 1,
-        precioUnitario: 75000,
-        monto: 75000,
-      },
-    ],
-    subtotal,
-    aplicaImpuesto,
-    impuestoNombre: negocio?.impuestoNombre || 'IVA',
-    impuestoPorcentaje: pct,
-    montoImpuesto,
-    otrosMonto: 0,
-    total,
-    totalAbonado: 0,
-    saldoPendiente: total,
-    cantidadAbonos: 0,
-    abonos: [],
-    datosExtra: {
-      tiempoEntrega: cfg.tiempoEntregaDefecto || 'Quince días luego de confirmado el pedido',
-      lugarEntrega: cfg.lugarEntregaDefecto || 'Donde indique el cliente',
-    },
-  }
+export {
+  buildSampleQuoteForPreview,
+  COLOR_PRESETS,
+  DEFAULT_TEMPLATE_ID,
+  getSupportedFieldsForTemplate,
+  isTemplateFieldEnabled,
+  TEMPLATE_FIELD_DEFS,
 }

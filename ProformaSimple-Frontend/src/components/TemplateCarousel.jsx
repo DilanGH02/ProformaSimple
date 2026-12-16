@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, Crown, Eye, Lock, Sparkles } from 'lucide-react'
-import { PDF_TEMPLATES } from '../services/pdf/registry.js'
+import { PDF_TEMPLATES } from '../services/pdf/templateMeta.js'
 import { plantillasApi } from '../services/profabApi.js'
 
 function TemplateMiniPreview({ templateId, negocio, colorOverride, compact = false }) {

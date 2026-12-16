@@ -21,13 +21,11 @@ import NegocioPlantillaTab from '../components/negocio/NegocioPlantillaTab.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 import { MAX_LOGO_SIZE_BYTES, MAX_LOGO_SIZE_MB } from '../config/logo.js'
 import {
-  buildCotizacionPdf,
   buildSampleQuoteForPreview,
+  DEFAULT_TEMPLATE_ID,
   getSupportedFieldsForTemplate,
   getTemplateById,
-  prepareNegocioForPdf,
-} from '../services/pdfService.js'
-import { DEFAULT_TEMPLATE_ID } from '../services/pdf/registry.js'
+} from '../services/pdf/templateMeta.js'
 import { formatPaymentDetails, parsePaymentDetails } from '../utils/paymentDetails.js'
 import { negocioApi } from '../services/profabApi.js'
 
@@ -171,6 +169,7 @@ export default function NegocioPage() {
 
   const handlePreviewTemplate = async (templateId = form.plantillaPdf) => {
     try {
+      const { buildCotizacionPdf, prepareNegocioForPdf } = await import('../services/pdfService.js')
       const draftNegocio = await prepareNegocioForPdf({
         ...negocio,
         ...form,
@@ -356,8 +355,6 @@ export default function NegocioPage() {
           className="md:hidden fixed bottom-[calc(3.85rem+max(0.5rem,env(safe-area-inset-bottom)))] inset-x-0 z-30 border-t border-[var(--salcot-border)] px-3.5 py-2"
           style={{
             background: 'var(--salcot-nav-bg)',
-            backdropFilter: 'blur(14px)',
-            WebkitBackdropFilter: 'blur(14px)',
           }}
         >
           <div className="flex items-center gap-2">

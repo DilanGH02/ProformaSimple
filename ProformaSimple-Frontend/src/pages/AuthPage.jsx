@@ -66,7 +66,10 @@ export default function AuthPage() {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    preloadGoogleAuth()
+    const id = setTimeout(() => {
+      preloadGoogleAuth()
+    }, 600)
+    return () => clearTimeout(id)
   }, [])
 
   const handleGoogleSignIn = async () => {

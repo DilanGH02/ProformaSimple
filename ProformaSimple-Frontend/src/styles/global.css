@@ -31,8 +31,8 @@
     --salcot-emerald-soft: rgba(16, 185, 129, 0.12);
     --salcot-amber-soft: rgba(245, 158, 11, 0.13);
     --salcot-rose-soft: rgba(244, 63, 94, 0.11);
-    --salcot-topbar-bg: rgba(255, 255, 255, 0.92);
-    --salcot-nav-bg: rgba(255, 255, 255, 0.96);
+    --salcot-topbar-bg: rgba(255, 255, 255, 0.98);
+    --salcot-nav-bg: #ffffff;
     --salcot-chip-active-bg: #0f111a;
     --salcot-chip-active-text: #ffffff;
   }
@@ -58,8 +58,8 @@
     --salcot-emerald-soft: rgba(30, 215, 96, 0.15);
     --salcot-amber-soft: rgba(251, 191, 36, 0.15);
     --salcot-rose-soft: rgba(251, 113, 133, 0.15);
-    --salcot-topbar-bg: rgba(9, 9, 13, 0.94);
-    --salcot-nav-bg: rgba(15, 15, 21, 0.97);
+    --salcot-topbar-bg: rgba(9, 9, 13, 0.98);
+    --salcot-nav-bg: #121218;
     --salcot-chip-active-bg: #ffffff;
     --salcot-chip-active-text: #09090d;
   }
@@ -161,10 +161,15 @@
 
 .profab-topbar {
   background: var(--salcot-topbar-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--salcot-border);
   color: var(--salcot-text);
+}
+
+@media (min-width: 64rem) {
+  .profab-topbar {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
 }
 
 .profab-tabs {
@@ -975,82 +980,74 @@ input:-webkit-autofill:focus {
 }
 
 /* ============================================================================
-   ANIMACIONES DEL WIZARD DE ONBOARDING (desvanecimiento + desenfoque + barrido)
+   ANIMACIONES DEL WIZARD DE ONBOARDING (GPU pura: opacity + transform)
    ============================================================================ */
 @keyframes wizardFadeOutNext {
   0% {
     opacity: 1;
-    filter: blur(0);
-    transform: translateX(0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
   100% {
     opacity: 0;
-    filter: blur(6px);
-    transform: translateX(-28px) scale(0.97);
+    transform: translate3d(-20px, 0, 0);
   }
 }
 
 @keyframes wizardFadeOutPrev {
   0% {
     opacity: 1;
-    filter: blur(0);
-    transform: translateX(0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
   100% {
     opacity: 0;
-    filter: blur(6px);
-    transform: translateX(28px) scale(0.97);
+    transform: translate3d(20px, 0, 0);
   }
 }
 
 @keyframes wizardFadeInNext {
   0% {
     opacity: 0;
-    filter: blur(8px);
-    transform: translateX(36px) scale(0.97);
+    transform: translate3d(24px, 0, 0);
   }
   100% {
     opacity: 1;
-    filter: blur(0);
-    transform: translateX(0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes wizardFadeInPrev {
   0% {
     opacity: 0;
-    filter: blur(8px);
-    transform: translateX(-36px) scale(0.97);
+    transform: translate3d(-24px, 0, 0);
   }
   100% {
     opacity: 1;
-    filter: blur(0);
-    transform: translateX(0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .wizard-exit-next {
-  animation: wizardFadeOutNext 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: wizardFadeOutNext 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
   pointer-events: none;
 }
 
 .wizard-exit-prev {
-  animation: wizardFadeOutPrev 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: wizardFadeOutPrev 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
   pointer-events: none;
 }
 
 .wizard-enter-next {
-  animation: wizardFadeInNext 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: wizardFadeInNext 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .wizard-enter-prev {
-  animation: wizardFadeInPrev 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: wizardFadeInPrev 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes salcotSplashIn {
   0% {
     opacity: 0;
-    transform: scale(0.92);
+    transform: scale(0.95);
   }
   100% {
     opacity: 1;
@@ -1067,35 +1064,25 @@ input:-webkit-autofill:focus {
   }
 }
 
-@keyframes salcotLogoFloat3D {
-  0% {
-    transform: perspective(460px) translateY(0px) rotateY(-11deg) rotateX(4deg);
-  }
-  25% {
-    transform: perspective(460px) translateY(-5px) rotateY(0deg) rotateX(6deg);
+@keyframes salcotLogoFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: perspective(460px) translateY(-1px) rotateY(11deg) rotateX(-3deg);
-  }
-  75% {
-    transform: perspective(460px) translateY(-6px) rotateY(0deg) rotateX(-5deg);
-  }
-  100% {
-    transform: perspective(460px) translateY(0px) rotateY(-11deg) rotateX(4deg);
+    transform: translate3d(0, -4px, 0);
   }
 }
 
 @keyframes salcotLogoShadow {
   0%,
-  50%,
   100% {
     transform: scaleX(1);
-    opacity: 0.28;
+    opacity: 0.24;
   }
-  25%,
-  75% {
-    transform: scaleX(0.84);
-    opacity: 0.16;
+  50% {
+    transform: scaleX(0.86);
+    opacity: 0.14;
   }
 }
 
@@ -1106,17 +1093,24 @@ input:-webkit-autofill:focus {
 }
 
 .salcot-auth-grid {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.11) 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse 68% 58% at 50% 42%, #000 18%, transparent 78%);
-  -webkit-mask-image: radial-gradient(ellipse 68% 58% at 50% 42%, #000 18%, transparent 78%);
+  display: none;
 }
 
-:root[data-theme='dark'] .salcot-auth-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+@media (min-width: 40rem) {
+  .salcot-auth-grid {
+    display: block;
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(15, 23, 42, 0.11) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse 68% 58% at 50% 42%, #000 18%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse 68% 58% at 50% 42%, #000 18%, transparent 78%);
+  }
+
+  :root[data-theme='dark'] .salcot-auth-grid {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  }
 }
 
 .salcot-auth-glow {
@@ -1194,27 +1188,20 @@ input:-webkit-autofill:focus {
 }
 
 .salcot-logo-3d {
-  will-change: transform;
-  transform-style: preserve-3d;
-  animation: salcotLogoFloat3D 6.2s ease-in-out infinite;
-  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.12));
-}
-
-:root[data-theme='dark'] .salcot-logo-3d {
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+  animation: salcotLogoFloat 5.2s ease-in-out infinite;
 }
 
 .salcot-logo-3d-shadow {
-  width: 2.6rem;
-  height: 0.42rem;
+  width: 2.4rem;
+  height: 0.36rem;
   margin-top: 0.3rem;
   border-radius: 9999px;
-  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.42) 0%, transparent 72%);
-  animation: salcotLogoShadow 6.2s ease-in-out infinite;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.35) 0%, transparent 72%);
+  animation: salcotLogoShadow 5.2s ease-in-out infinite;
 }
 
 :root[data-theme='dark'] .salcot-logo-3d-shadow {
-  background: radial-gradient(ellipse at center, rgba(145, 70, 255, 0.45) 0%, transparent 72%);
+  background: radial-gradient(ellipse at center, rgba(145, 70, 255, 0.38) 0%, transparent 72%);
 }
 
 @media (prefers-reduced-motion: reduce) {
