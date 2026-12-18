@@ -139,11 +139,11 @@ export default function NegocioPage() {
       const updated = await negocioApi.subirLogo(file)
       setForm((prev) => ({ ...prev, logoUrl: updated.logoUrl || '' }))
       updateNegocioState(updated, true)
-      setToast({ type: 'success', message: 'Logo subido a Cloudflare R2 correctamente.' })
+      setToast({ type: 'success', message: 'Logo actualizado correctamente.' })
     } catch (err) {
       setToast({
         type: 'error',
-        message: err.message || 'No se pudo subir el logo a Cloudflare R2.',
+        message: err.message || 'No se pudo subir el logo. Inténtalo de nuevo.',
       })
     } finally {
       setUploadingLogo(false)

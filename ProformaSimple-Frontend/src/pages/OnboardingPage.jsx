@@ -196,7 +196,7 @@ export default function OnboardingPage() {
       const updated = await negocioApi.subirLogo(file)
       setForm((prev) => ({ ...prev, logoUrl: updated.logoUrl || '' }))
     } catch (err) {
-      setError(err.message || 'No se pudo subir el logo a Cloudflare R2.')
+      setError(err.message || 'No se pudo subir el logo. Inténtalo de nuevo.')
     } finally {
       setUploadingLogo(false)
     }

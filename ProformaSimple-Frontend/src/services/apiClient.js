@@ -1,5 +1,17 @@
-const configuredUrl = import.meta.env.VITE_API_URL || '/api'
-export const API_URL = configuredUrl.replace(/\/+$/, '')
+const PRODUCTION_FALLBACK_API_URL = 'https://salcot-api.onrender.com/api'
+const rawConfiguredUrl = (import.meta.env.VITE_API_URL || '').trim()
+const isNativeCapacitor =
+  typeof window !== 'undefined' &&
+  Boolean(window.Capacitor?.isNativePlatform?.() || window.Capacitor?.getPlatform?.() === 'android')
+
+const resolvedUrl =
+  import.meta.env.PROD &&
+  isNativeCapacitor &&
+  (!rawConfiguredUrl || /localhost|127\.0\.0\.1/i.test(rawConfiguredUrl) || rawConfiguredUrl.startsWith('/'))
+    ? PRODUCTION_FALLBACK_API_URL
+    : rawConfiguredUrl || '/api'
+
+export const API_URL = resolvedUrl.replace(/\/+$/, '')
 
 const TOKEN_KEY = 'profab-access-token'
 
@@ -44,7 +56,7 @@ export async function api(path, { method = 'GET', body, auth = true, signal } = 
   } catch (error) {
     if (error.name === 'AbortError') throw error
     throw new ApiError(
-      'No se pudo conectar con el servidor de Salcot. Verifica que el backend esté en ejecución.',
+      'No pudimos conectarnos en este momento. Revisa tu conexión a internet e inténtalo de nuevo.',
       0,
     )
   }
