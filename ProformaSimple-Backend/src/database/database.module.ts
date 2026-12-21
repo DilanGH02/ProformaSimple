@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { Environment } from '../config/environment';
 import { DatabaseLifecycle } from './database.lifecycle';
+import { SequentialIdSubscriber } from './sequential-id.subscriber';
 
 @Global()
 @Module({
@@ -11,8 +12,11 @@ import { DatabaseLifecycle } from './database.lifecycle';
     {
       provide: 'DATABASE',
       inject: [ConfigService],
-      useFactory: async (config: ConfigService<Environment, true>) =>
-        new DataSource({
+      useFactory: async (config: ConfigService<Environment, true>) => {
+        const useSeq = config.get('dbUseSequenceTable', { infer: true });
+        const subscriber = new SequentialIdSubscriber(useSeq);
+
+        const dataSource = new DataSource({
           type: 'mysql',
           host: config.get('dbHost', { infer: true }),
           port: config.get('dbPort', { infer: true }),
@@ -31,7 +35,15 @@ import { DatabaseLifecycle } from './database.lifecycle';
           ssl: config.get('dbSsl', { infer: true })
             ? { minVersion: 'TLSv1.2', rejectUnauthorized: true }
             : undefined,
-        }).initialize(),
+        });
+
+        await dataSource.initialize();
+        if (useSeq) {
+          dataSource.subscribers.push(subscriber);
+          await subscriber.ensureSequenceTable(dataSource);
+        }
+        return dataSource;
+      },
     },
     DatabaseLifecycle,
   ],

@@ -9,6 +9,7 @@ export interface Environment {
   dbDatabase: string;
   dbPoolSize: number;
   dbSsl: boolean;
+  dbUseSequenceTable: boolean;
   jwtSecret: string;
   jwtExpiresIn: string;
   googleClientId: string;
@@ -56,17 +57,30 @@ export function validateEnvironment(
     rawEndpoint ||
     (r2AccountId ? `https://${r2AccountId}.r2.cloudflarestorage.com` : '');
 
+  const dbHost = String(values.DB_HOST ?? 'localhost');
+  const rawSeqFlag =
+    values.DB_USE_SEQUENCE_TABLE !== undefined
+      ? String(values.DB_USE_SEQUENCE_TABLE).trim().toLowerCase()
+      : '';
+  // Por defecto se activa automáticamente cuando el host es TiDB Cloud Serverless
+  // (para evitar los saltos de +4000 cuando el nodo serverless entra en reposo),
+  // y se puede apagar en 1 segundo poniendo DB_USE_SEQUENCE_TABLE=false al migrar a MySQL dedicado.
+  const dbUseSequenceTable =
+    rawSeqFlag === 'true' ||
+    (rawSeqFlag !== 'false' && /tidbcloud\.com/i.test(dbHost));
+
   return {
     nodeEnv: String(values.NODE_ENV ?? 'development'),
     port,
     allowedOrigins,
-    dbHost: String(values.DB_HOST ?? 'localhost'),
+    dbHost,
     dbPort,
     dbUsername: String(values.DB_USERNAME ?? 'root'),
     dbPassword: String(values.DB_PASSWORD ?? ''),
     dbDatabase: String(values.DB_DATABASE ?? 'salcot'),
     dbPoolSize: Number.isFinite(dbPoolSize) && dbPoolSize > 0 ? dbPoolSize : 5,
     dbSsl: String(values.DB_SSL ?? 'false').toLowerCase() === 'true',
+    dbUseSequenceTable,
     jwtSecret,
     jwtExpiresIn: String(values.JWT_EXPIRES_IN ?? '90d'),
     googleClientId: String(values.GOOGLE_CLIENT_ID ?? '').trim(),
