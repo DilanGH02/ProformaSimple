@@ -546,9 +546,32 @@ export class AuthService {
     try {
       const payload = await this.jwt.verifyAsync<JwtPayload>(token);
       const userId = Number(payload.sub);
-      const usuario = await this.db.getRepository(UsuarioEntity).findOne({
-        where: { id: userId, isActive: 1 },
-      });
+      const tokenEmail = (payload.correo || '').trim().toLowerCase();
+      const userRepo = this.db.getRepository(UsuarioEntity);
+
+      let usuario = Number.isFinite(userId)
+        ? await userRepo.findOne({
+            where: { id: userId, isActive: 1 },
+          })
+        : null;
+
+      // Seguridad + resiliencia ante compactación de IDs en TiDB:
+      // Si el ID del token ya no existe o ahora pertenece a otro correo tras renumerar,
+      // resolvemos al usuario por su correo firmado dentro del JWT.
+      if (
+        usuario &&
+        tokenEmail &&
+        (usuario.correo || '').trim().toLowerCase() !== tokenEmail
+      ) {
+        usuario = null;
+      }
+
+      if (!usuario && tokenEmail) {
+        usuario = await userRepo.findOne({
+          where: { correo: tokenEmail, isActive: 1 },
+        });
+      }
+
       if (!usuario || !usuario.correo) {
         throw new UnauthorizedException('Sesión inválida o expirada.');
       }
