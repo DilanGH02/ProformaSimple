@@ -30,7 +30,7 @@ async function bootstrap() {
   app.enableCors({
     origin: config.get('allowedOrigins', { infer: true }),
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Negocio-Id'],
   });
 
   app.enableShutdownHooks();

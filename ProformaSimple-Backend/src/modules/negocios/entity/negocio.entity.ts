@@ -85,6 +85,15 @@ export class NegocioEntity {
   @Column({ name: 'SIGUIENTE_CONSECUTIVO', type: 'int', nullable: true })
   siguienteConsecutivo: number | null;
 
+  @Column({ name: 'MODULO_CATALOGO', type: 'tinyint', default: 1 })
+  moduloCatalogo: number;
+
+  @Column({ name: 'MODULO_EQUIPOS_QR', type: 'tinyint', default: 1 })
+  moduloEquiposQr: number;
+
+  @Column({ name: 'SIGUIENTE_EQUIPO_SEQ', type: 'int', default: 1 })
+  siguienteEquipoSeq: number;
+
   @Column({ name: 'CREATED_BY', type: 'bigint', nullable: true })
   createdBy: number | null;
 

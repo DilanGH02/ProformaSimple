@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Eye,
@@ -11,6 +11,8 @@ import {
   Moon,
   Store,
   Sun,
+  User,
+  Users,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
 import { useTheme } from '../hooks/useTheme.js'
@@ -46,18 +48,23 @@ export default function AuthPage() {
   const { login, loginWithGoogle, register } = useAuth()
   const { isDark, toggleTheme } = useTheme()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const initialInvite = searchParams.get('codigo') || ''
 
-  const [mode, setMode] = useState('login') // 'login' | 'register' | 'forgot'
+  const [mode, setMode] = useState(initialInvite ? 'register' : 'login') // 'login' | 'register' | 'forgot'
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [confirmarContrasena, setConfirmarContrasena] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [nombreUsuario, setNombreUsuario] = useState('')
   const [nombreNegocio, setNombreNegocio] = useState('')
+  const [showInviteInput, setShowInviteInput] = useState(Boolean(initialInvite))
+  const [codigoInvitacion, setCodigoInvitacion] = useState(initialInvite)
   const [aceptaTerminos, setAceptaTerminos] = useState(false)
 
   // Flujo de recuperación de contraseña
-  const [resetStep, setResetStep] = useState('request') // 'request' | 'verify'
+  const [resetStep, setResetStep] = useState('request')
   const [codigoReset, setCodigoReset] = useState('')
 
   const [submitting, setSubmitting] = useState(false)
@@ -72,6 +79,8 @@ export default function AuthPage() {
     return () => clearTimeout(id)
   }, [])
 
+  const cleanInvite = showInviteInput ? codigoInvitacion.trim() : ''
+
   const handleGoogleSignIn = async () => {
     setError('')
     setNotice('')
@@ -80,9 +89,9 @@ export default function AuthPage() {
       const result = await signInWithGoogle()
       if (result?.cancelled) return
 
-      const data = await loginWithGoogle(result.idToken)
+      const data = await loginWithGoogle(result.idToken, cleanInvite || undefined)
       if (data?.usuario?.onboardingCompleto) {
-        navigate('/', { replace: true })
+        navigate(data?.rol === 'LECTURA' ? '/historial' : '/', { replace: true })
       } else {
         navigate('/onboarding', { replace: true })
       }
@@ -175,11 +184,20 @@ export default function AuthPage() {
     try {
       const data =
         mode === 'login'
-          ? await login(correo, contrasena)
-          : await register(correo, contrasena, nombreNegocio, aceptaTerminos)
+          ? await login(correo, contrasena, cleanInvite || undefined)
+          : await register(
+              correo,
+              contrasena,
+              cleanInvite ? '' : nombreNegocio,
+              aceptaTerminos,
+              {
+                nombre: nombreUsuario.trim() || undefined,
+                codigoInvitacion: cleanInvite || undefined,
+              },
+            )
 
       if (data?.usuario?.onboardingCompleto) {
-        navigate('/', { replace: true })
+        navigate(data?.rol === 'LECTURA' ? '/historial' : '/', { replace: true })
       } else {
         navigate('/onboarding', { replace: true })
       }
@@ -192,11 +210,9 @@ export default function AuthPage() {
 
   return (
     <div className="salcot-auth-backdrop min-h-screen text-[var(--salcot-text)] flex flex-col">
-      {/* Textura arquitectónica sutil */}
       <div className="salcot-auth-grid" aria-hidden="true" />
       <div className="salcot-auth-glow" aria-hidden="true" />
 
-      {/* Barra superior limpia */}
       <header className="relative z-10 w-full px-5 sm:px-8 h-16 flex items-center justify-between shrink-0">
         <span className="text-lg font-extrabold tracking-tight text-[var(--salcot-text)]">
           Sal<span className="text-[var(--salcot-emerald)]">cot</span>
@@ -213,11 +229,9 @@ export default function AuthPage() {
         </button>
       </header>
 
-      {/* En móvil: pantalla nativa limpia sin caja externa; en PC: card vertical estilizado */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 sm:px-4 pt-2 pb-8">
         <div className="w-full max-w-[400px] sm:max-w-[420px]">
           <div className="salcot-auth-card py-2 sm:px-8 sm:py-9 space-y-6">
-            {/* Hero con logo 3D flotante y tipografía editorial */}
             <div className="text-center space-y-4">
               <div className="salcot-logo-3d-stage mx-auto">
                 <img
@@ -233,14 +247,18 @@ export default function AuthPage() {
                   {mode === 'login'
                     ? 'Bienvenido de vuelta'
                     : mode === 'register'
-                      ? 'Crea tu cuenta'
+                      ? cleanInvite
+                        ? 'Únete a tu equipo'
+                        : 'Crea tu cuenta'
                       : 'Recuperar contraseña'}
                 </h1>
                 <p className="text-sm text-[var(--salcot-text-muted)] leading-relaxed max-w-[295px] mx-auto">
                   {mode === 'login'
-                    ? 'Administra tus proformas y saldos desde un solo lugar.'
+                    ? 'Administra tus proformas, inventario y saldos desde un solo lugar.'
                     : mode === 'register'
-                      ? 'Empieza gratis y configura tu negocio en menos de 1 minuto.'
+                      ? cleanInvite
+                        ? 'Crea tu cuenta personal para acceder al negocio que te invitó.'
+                        : 'Empieza gratis y configura tu negocio en menos de 1 minuto.'
                       : resetStep === 'request'
                         ? 'Ingresa tu correo y te enviaremos un código de verificación.'
                         : 'Ingresa el código de 6 dígitos que enviamos a tu correo.'}
@@ -260,7 +278,48 @@ export default function AuthPage() {
               </div>
             )}
 
-            {/* Acceso rápido con Google en Login y Registro */}
+            {/* Toggle discreto de código de invitación en Login / Registro */}
+            {mode !== 'forgot' && (
+              <div className="space-y-2">
+                {!showInviteInput ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowInviteInput(true)}
+                    className="w-full py-2 px-3.5 rounded-xl bg-[var(--salcot-surface-2)]/70 hover:bg-[var(--salcot-surface-2)] border border-[var(--salcot-border)] text-xs font-bold text-[var(--salcot-text-2)] flex items-center justify-center gap-1.5 cursor-pointer transition"
+                  >
+                    <Users className="w-3.5 h-3.5 text-[var(--salcot-accent-text)]" />
+                    <span>¿Te invitaron a un negocio? Ingresar código</span>
+                  </button>
+                ) : (
+                  <div className="rounded-2xl border border-[var(--salcot-accent)]/40 bg-[var(--salcot-accent-soft)] p-3 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-extrabold text-[var(--salcot-accent-text)] flex items-center gap-1">
+                        <Users className="w-3.5 h-3.5" />
+                        Código de invitación al equipo
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowInviteInput(false)
+                          setCodigoInvitacion('')
+                        }}
+                        className="text-[11px] font-bold text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] cursor-pointer"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={codigoInvitacion}
+                      onChange={(e) => setCodigoInvitacion(e.target.value.toUpperCase())}
+                      placeholder="Ej. 84K-29P"
+                      className="salcot-input py-2 text-center font-mono-num font-extrabold tracking-widest uppercase"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
             {mode !== 'forgot' && (
               <div className="space-y-4">
                 <button
@@ -275,7 +334,11 @@ export default function AuthPage() {
                     <GoogleMark />
                   )}
                   <span>
-                    {googleSubmitting ? 'Conectando con Google...' : 'Continuar con Google'}
+                    {googleSubmitting
+                      ? 'Conectando con Google...'
+                      : cleanInvite
+                        ? 'Continuar con Google y unirme'
+                        : 'Continuar con Google'}
                   </span>
                 </button>
 
@@ -289,25 +352,46 @@ export default function AuthPage() {
               </div>
             )}
 
-            {/* Formulario con Grouped List estilo Revolut / Apple */}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="salcot-auth-group">
                 {mode === 'register' && (
-                  <div className="salcot-group-row">
-                    <label className="salcot-cell cursor-text" htmlFor="auth-business-name">
-                      <span className="salcot-cell-label">
-                        <Store className="w-3 h-3" />
-                        Nombre de tu negocio
-                      </span>
-                      <input
-                        id="auth-business-name"
-                        type="text"
-                        value={nombreNegocio}
-                        onChange={(e) => setNombreNegocio(e.target.value)}
-                        className="salcot-cell-input"
-                      />
-                    </label>
-                  </div>
+                  <>
+                    <div className="salcot-group-row">
+                      <label className="salcot-cell cursor-text" htmlFor="auth-user-name">
+                        <span className="salcot-cell-label">
+                          <User className="w-3 h-3" />
+                          Tu nombre de usuario
+                        </span>
+                        <input
+                          id="auth-user-name"
+                          type="text"
+                          required
+                          value={nombreUsuario}
+                          onChange={(e) => setNombreUsuario(e.target.value)}
+                          placeholder="Ej. Carlos Méndez"
+                          className="salcot-cell-input"
+                        />
+                      </label>
+                    </div>
+
+                    {!cleanInvite && (
+                      <div className="salcot-group-row">
+                        <label className="salcot-cell cursor-text" htmlFor="auth-business-name">
+                          <span className="salcot-cell-label">
+                            <Store className="w-3 h-3" />
+                            Nombre de tu negocio
+                          </span>
+                          <input
+                            id="auth-business-name"
+                            type="text"
+                            value={nombreNegocio}
+                            onChange={(e) => setNombreNegocio(e.target.value)}
+                            className="salcot-cell-input"
+                          />
+                        </label>
+                      </div>
+                    )}
+                  </>
                 )}
 
                 <div className="salcot-group-row">
@@ -415,7 +499,6 @@ export default function AuthPage() {
                               ? 'Ocultar confirmación de contraseña'
                               : 'Ver confirmación de contraseña'
                           }
-                          title={showConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
                           className="p-1.5 -mr-1 rounded-full text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] hover:bg-[var(--salcot-surface-2)] cursor-pointer transition shrink-0"
                         >
                           {showConfirmPassword ? (
@@ -430,7 +513,6 @@ export default function AuthPage() {
                 )}
               </div>
 
-              {/* Enlace discreto de recuperación en Login */}
               {mode === 'login' && (
                 <div className="flex justify-end px-1 -mt-1">
                   <button
@@ -443,7 +525,6 @@ export default function AuthPage() {
                 </div>
               )}
 
-              {/* Feedback de contraseña en registro / reset */}
               {(mode === 'register' || (mode === 'forgot' && resetStep === 'verify')) &&
                 (contrasena.length > 0 || confirmarContrasena.length > 0) && (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 -mt-1 text-xs font-semibold">
@@ -471,7 +552,6 @@ export default function AuthPage() {
                   </div>
                 )}
 
-              {/* Check obligatorio de Términos y Política de privacidad en registro */}
               {mode === 'register' && (
                 <label className="flex items-start gap-2.5 px-1 pt-0.5 cursor-pointer select-none">
                   <input
@@ -500,7 +580,6 @@ export default function AuthPage() {
                 </label>
               )}
 
-              {/* Botón principal + enlace limpio para cambiar entre login / registro / recuperar */}
               <div className="space-y-4 pt-1">
                 <button
                   type="submit"
@@ -512,9 +591,13 @@ export default function AuthPage() {
                   ) : (
                     <span>
                       {mode === 'login'
-                        ? 'Iniciar sesión'
+                        ? cleanInvite
+                          ? 'Iniciar sesión y unirme'
+                          : 'Iniciar sesión'
                         : mode === 'register'
-                          ? 'Crear cuenta'
+                          ? cleanInvite
+                            ? 'Crear cuenta y unirme'
+                            : 'Crear cuenta'
                           : resetStep === 'request'
                             ? 'Enviar código'
                             : 'Restablecer contraseña'}

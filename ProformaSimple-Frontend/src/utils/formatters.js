@@ -71,6 +71,16 @@ export function todayIsoDate() {
   return `${y}-${m}-${d}`
 }
 
+export function isCotizacionVencida(fechaEmision, validezDias) {
+  const dias = Number(validezDias ?? 0)
+  if (!fechaEmision || !Number.isFinite(dias) || dias <= 0) return false
+  const clean = String(fechaEmision).slice(0, 10)
+  const [y, m, d] = clean.split('-').map(Number)
+  if (!y || !m || !d) return false
+  const exp = new Date(Date.UTC(y, m - 1, d + dias))
+  return todayIsoDate() > exp.toISOString().slice(0, 10)
+}
+
 export function getDocumentTitleMeta(cotizacion, terminoDocumento = 'PROFORMA') {
   const effectiveTerm = cotizacion?.datosExtra?.terminoDocumento || terminoDocumento || 'PROFORMA'
   const label = cotizacion?.consecutivoLabel || formatConsecutivo(cotizacion?.consecutivo || 1)

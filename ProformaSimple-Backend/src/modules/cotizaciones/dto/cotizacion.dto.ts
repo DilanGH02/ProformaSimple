@@ -21,26 +21,55 @@ import {
 } from 'class-validator';
 
 export class CotizacionItemInputDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @IsPositive()
+  catalogoItemId?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @IsPositive()
+  equipoId?: number;
+
   @IsString()
   @IsNotEmpty({ message: 'La descripción de la línea es obligatoria.' })
   @MaxLength(255)
   descripcion: string;
 
-  @ValidateIf((item: CotizacionItemInputDto) => item.cantidad == null && item.precioUnitario == null)
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  unidad?: string;
+
+  @ValidateIf(
+    (item: CotizacionItemInputDto) =>
+      item.cantidad == null && item.precioUnitario == null,
+  )
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(999999999999.99)
   monto?: number;
 
-  @ValidateIf((item: CotizacionItemInputDto) => item.cantidad != null || item.precioUnitario != null)
+  @ValidateIf(
+    (item: CotizacionItemInputDto) =>
+      item.cantidad != null || item.precioUnitario != null,
+  )
   @Type(() => Number)
-  @IsInt({ message: 'La cantidad debe ser un número entero.' })
-  @Min(1)
+  @IsNumber(
+    { maxDecimalPlaces: 3 },
+    { message: 'La cantidad debe ser un número válido.' },
+  )
+  @Min(0.001)
   @Max(999999999)
   cantidad?: number;
 
-  @ValidateIf((item: CotizacionItemInputDto) => item.cantidad != null || item.precioUnitario != null)
+  @ValidateIf(
+    (item: CotizacionItemInputDto) =>
+      item.cantidad != null || item.precioUnitario != null,
+  )
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01)
@@ -186,7 +215,6 @@ export class CreateCotizacionDto {
   @Type(() => CotizacionItemInputDto)
   items: CotizacionItemInputDto[];
 
-  // Regla 3: El adelanto inicial se guarda como el primer abono en la tabla `abonos`.
   @IsOptional()
   @Type(() => Number)
   @IsNumber()

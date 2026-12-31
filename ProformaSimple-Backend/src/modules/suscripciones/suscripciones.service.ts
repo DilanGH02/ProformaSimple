@@ -16,6 +16,7 @@ export interface EstadoSuscripcion {
   id: number | null;
   plan: 'GRATIS' | 'PRO';
   limiteDocumentosMes: number | null;
+  limiteMiembros: number | null;
   documentosUsadosMes: number;
   documentosDisponibles: number | null;
   puedeCrearDocumento: boolean;
@@ -29,25 +30,30 @@ export interface EstadoSuscripcion {
 export class SuscripcionesService {
   constructor(@Inject('DATABASE') private readonly db: DataSource) {}
 
-  async obtenerEstado(usuarioId: number): Promise<EstadoSuscripcion> {
+  async obtenerEstado(
+    negocioId: number,
+    actorUserId: number,
+  ): Promise<EstadoSuscripcion> {
     const repo = this.db.getRepository(SuscripcionEntity);
     let suscripcion = await repo.findOne({
-      where: { usuarioId, estado: 'ACTIVA', isActive: 1 },
+      where: { negocioId, estado: 'ACTIVA', isActive: 1 },
       order: { id: 'DESC' },
     });
 
     if (!suscripcion) {
       suscripcion = await repo.save(
         repo.create({
-          usuarioId,
+          negocioId,
+          usuarioId: actorUserId,
           plan: BETA_FULL_ACCESS_ENABLED ? 'PRO' : 'GRATIS',
           limiteDocumentosMes: BETA_FULL_ACCESS_ENABLED ? null : 5,
+          limiteMiembros: null,
           fechaInicio: todayIsoDate(),
           fechaFin: null,
           estado: 'ACTIVA',
           referenciaPago: BETA_FULL_ACCESS_ENABLED ? 'BETA-ACCESO-TOTAL' : null,
-          createdBy: usuarioId,
-          modifiedBy: usuarioId,
+          createdBy: actorUserId,
+          modifiedBy: actorUserId,
           isActive: 1,
         }),
       );
@@ -56,10 +62,10 @@ export class SuscripcionesService {
     const [usoRow] = await this.db.query<Array<{ total: string | number }>>(
       `SELECT COUNT(*) AS total
        FROM cotizaciones
-       WHERE USUARIO_ID = ?
+       WHERE NEGOCIO_ID = ?
          AND IS_ACTIVE = 1
          AND DATE_CREATED >= DATE_FORMAT(CURDATE(), '%Y-%m-01')`,
-      [usuarioId],
+      [negocioId],
     );
     const documentosUsadosMes = Number(usoRow?.total ?? 0);
 
@@ -76,6 +82,11 @@ export class SuscripcionesService {
       id: Number(suscripcion.id),
       plan,
       limiteDocumentosMes: limite,
+      limiteMiembros:
+        suscripcion.limiteMiembros !== null &&
+        suscripcion.limiteMiembros !== undefined
+          ? Number(suscripcion.limiteMiembros)
+          : null,
       documentosUsadosMes,
       documentosDisponibles: disponibles,
       puedeCrearDocumento: limite === null || documentosUsadosMes < limite,
@@ -86,32 +97,40 @@ export class SuscripcionesService {
     };
   }
 
-  async cambiarPlan(usuarioId: number, dto: CambiarPlanDto) {
+  async cambiarPlan(
+    negocioId: number,
+    actorUserId: number,
+    dto: CambiarPlanDto,
+  ) {
     await this.db.transaction(async (manager) => {
       await manager.update(
         SuscripcionEntity,
-        { usuarioId, estado: 'ACTIVA', isActive: 1 },
+        { negocioId, estado: 'ACTIVA', isActive: 1 },
         {
           estado: 'CANCELADA',
-          modifiedBy: usuarioId,
+          modifiedBy: actorUserId,
         },
       );
 
       const nueva = manager.create(SuscripcionEntity, {
-        usuarioId,
+        negocioId,
+        usuarioId: actorUserId,
         plan: dto.plan,
         limiteDocumentosMes: dto.plan === 'PRO' ? null : 5,
+        limiteMiembros: null,
         fechaInicio: todayIsoDate(),
         fechaFin: null,
         estado: 'ACTIVA',
-        referenciaPago: dto.referenciaPago?.trim() || (dto.plan === 'PRO' ? 'MVP-ACTIVACION-PRO' : null),
-        createdBy: usuarioId,
-        modifiedBy: usuarioId,
+        referenciaPago:
+          dto.referenciaPago?.trim() ||
+          (dto.plan === 'PRO' ? 'MVP-ACTIVACION-PRO' : null),
+        createdBy: actorUserId,
+        modifiedBy: actorUserId,
         isActive: 1,
       });
       await manager.save(SuscripcionEntity, nueva);
     });
 
-    return this.obtenerEstado(usuarioId);
+    return this.obtenerEstado(negocioId, actorUserId);
   }
 }

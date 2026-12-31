@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getToken, setToken } from '../services/apiClient.js'
-import { authApi } from '../services/profabApi.js'
+import { getToken, setActiveNegocioId, setToken } from '../services/apiClient.js'
+import { authApi, invitacionesApi, negocioApi } from '../services/profabApi.js'
 import { AuthContext } from './authContextInstance.js'
 
 const SESSION_CACHE_KEY = 'salcot-session-cache'
@@ -11,6 +11,9 @@ function readCachedSession() {
     const raw = localStorage.getItem(SESSION_CACHE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw)
+    if (parsed?.negocio?.id) {
+      setActiveNegocioId(parsed.negocio.id)
+    }
     return parsed?.usuario ? parsed : null
   } catch {
     return null
@@ -22,6 +25,9 @@ function writeCachedSession(data) {
     if (!data?.usuario) {
       localStorage.removeItem(SESSION_CACHE_KEY)
       return
+    }
+    if (data?.negocio?.id) {
+      setActiveNegocioId(data.negocio.id)
     }
     const { accessToken: _omit, ...safeSnapshot } = data
     void _omit
@@ -54,8 +60,6 @@ export function AuthProvider({ children }) {
       setSession(data)
       return data
     } catch (err) {
-      // Solo cerramos sesión si el token fue rechazado (401).
-      // Si es error de red/offline (status 0) o fallo temporal del servidor, conservamos la sesión local.
       if (err?.status === 401) {
         setToken(null)
         setSession(null)
@@ -102,20 +106,58 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('profab-session-changed', onSessionChange)
   }, [setSession])
 
-  const login = async (correo, contrasena) => {
-    const data = await authApi.login(correo, contrasena)
+  const login = async (correo, contrasena, codigoInvitacion) => {
+    const data = await authApi.login(correo, contrasena, codigoInvitacion)
     setSession(data)
     return data
   }
 
-  const loginWithGoogle = async (idToken) => {
-    const data = await authApi.loginWithGoogle(idToken)
+  const loginWithGoogle = async (idToken, codigoInvitacion) => {
+    const data = await authApi.loginWithGoogle(idToken, codigoInvitacion)
     setSession(data)
     return data
   }
 
-  const register = async (correo, contrasena, nombreNegocio, aceptaTerminos = true) => {
-    const data = await authApi.register(correo, contrasena, nombreNegocio, aceptaTerminos)
+  const register = async (
+    correo,
+    contrasena,
+    nombreNegocio,
+    aceptaTerminos = true,
+    extra = {},
+  ) => {
+    const data = await authApi.register(
+      correo,
+      contrasena,
+      nombreNegocio,
+      aceptaTerminos,
+      extra,
+    )
+    setSession(data)
+    return data
+  }
+
+  const cambiarNegocio = async (negocioId) => {
+    const data = await negocioApi.cambiarActivo(negocioId)
+    setSession(data)
+    return data
+  }
+
+  const crearNegocioPropio = async (nombre) => {
+    const data = await negocioApi.crearNuevo(nombre)
+    setSession(data)
+    return data
+  }
+
+  const aceptarInvitacion = async (codigo) => {
+    const res = await invitacionesApi.aceptar(codigo)
+    if (res?.session) {
+      setSession(res.session)
+    }
+    return res
+  }
+
+  const updateProfile = async (payload) => {
+    const data = await authApi.updateProfile(payload)
     setSession(data)
     return data
   }
@@ -132,23 +174,40 @@ export function AuthProvider({ children }) {
   }
 
   const updateNegocioState = (negocio, onboardingCompleto = true) => {
-    setSession((prev) =>
-      prev
-        ? {
-            ...prev,
-            usuario: {
-              ...prev.usuario,
-              onboardingCompleto: onboardingCompleto ?? prev.usuario.onboardingCompleto,
-            },
-            negocio,
-          }
-        : prev,
-    )
+    setSession((prev) => {
+      if (!prev) return prev
+      const updatedMisNegocios = Array.isArray(prev.misNegocios)
+        ? prev.misNegocios.map((n) =>
+            Number(n.id) === Number(negocio?.id)
+              ? {
+                  ...n,
+                  nombre: negocio.nombre || n.nombre,
+                  logoUrl: negocio.logoUrl ?? n.logoUrl,
+                }
+              : n,
+          )
+        : []
+      return {
+        ...prev,
+        usuario: {
+          ...prev.usuario,
+          onboardingCompleto:
+            onboardingCompleto ?? prev.usuario.onboardingCompleto,
+        },
+        misNegocios: updatedMisNegocios,
+        negocio,
+      }
+    })
   }
 
   const updateSuscripcionState = (suscripcion) => {
     setSession((prev) => (prev ? { ...prev, suscripcion } : prev))
   }
+
+  const rol = session?.rol || session?.negocio?.miRol || 'DUENO'
+  const esAdminODueno = rol === 'DUENO' || rol === 'ADMIN'
+  const puedeEditar = rol === 'DUENO' || rol === 'ADMIN' || rol === 'TECNICO'
+  const esSoloLectura = rol === 'LECTURA'
 
   return (
     <AuthContext.Provider
@@ -157,11 +216,21 @@ export function AuthProvider({ children }) {
         usuario: session?.usuario ?? null,
         negocio: session?.negocio ?? null,
         suscripcion: session?.suscripcion ?? null,
+        rol,
+        miembro: session?.miembro ?? null,
+        misNegocios: session?.misNegocios ?? [],
+        esAdminODueno,
+        puedeEditar,
+        esSoloLectura,
         isAuthenticated: Boolean(session?.usuario),
         loading,
         login,
         loginWithGoogle,
         register,
+        cambiarNegocio,
+        crearNegocioPropio,
+        aceptarInvitacion,
+        updateProfile,
         logout,
         deleteAccount,
         refreshSession,

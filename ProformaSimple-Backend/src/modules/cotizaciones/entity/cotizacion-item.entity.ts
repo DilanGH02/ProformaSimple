@@ -6,14 +6,26 @@ export class CotizacionItemEntity {
   @PrimaryGeneratedColumn({ name: 'ID', type: 'bigint' })
   id: number;
 
+  @Column({ name: 'NEGOCIO_ID', type: 'bigint', nullable: true })
+  negocioId: number | null;
+
   @Column({ name: 'COTIZACION_ID', type: 'bigint', nullable: true })
   cotizacionId: number | null;
+
+  @Column({ name: 'CATALOGO_ITEM_ID', type: 'bigint', nullable: true })
+  catalogoItemId: number | null;
+
+  @Column({ name: 'EQUIPO_ID', type: 'bigint', nullable: true })
+  equipoId: number | null;
 
   @Column({ name: 'ORDEN', type: 'int', nullable: true })
   orden: number | null;
 
   @Column({ name: 'DESCRIPCION', type: 'varchar', length: 255, nullable: true })
   descripcion: string | null;
+
+  @Column({ name: 'UNIDAD', type: 'varchar', length: 30, nullable: true })
+  unidad: string | null;
 
   @Column({
     name: 'CANTIDAD',

@@ -5,6 +5,9 @@ export class ClienteEntity {
   @PrimaryGeneratedColumn({ name: 'ID', type: 'bigint' })
   id: number;
 
+  @Column({ name: 'NEGOCIO_ID', type: 'bigint', nullable: true })
+  negocioId: number | null;
+
   @Column({ name: 'USUARIO_ID', type: 'bigint', nullable: true })
   usuarioId: number | null;
 

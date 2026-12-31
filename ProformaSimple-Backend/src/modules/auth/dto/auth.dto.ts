@@ -20,8 +20,18 @@ export class RegisterDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(120)
+  nombre?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(150)
   nombreNegocio?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  codigoInvitacion?: string;
 
   @IsOptional()
   @IsBoolean()
@@ -42,12 +52,22 @@ export class LoginDto {
   @MinLength(1, { message: 'Ingresa tu contraseña.' })
   @MaxLength(100)
   contrasena: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  codigoInvitacion?: string;
 }
 
 export class GoogleLoginDto {
   @IsString()
   @MinLength(10, { message: 'Token de Google inválido.' })
   idToken: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  codigoInvitacion?: string;
 
   @IsOptional()
   @IsBoolean()
@@ -57,6 +77,13 @@ export class GoogleLoginDto {
   @IsString()
   @MaxLength(20)
   terminosVersion?: string;
+}
+
+export class UpdateProfileDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  nombre?: string;
 }
 
 export class ChangePasswordDto {

@@ -32,7 +32,7 @@ import {
 export default function CotizacionDetallePage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { negocio, suscripcion } = useAuth()
+  const { negocio, suscripcion, esAdminODueno, puedeEditar, esSoloLectura } = useAuth()
 
   const simbolo = negocio?.simboloMoneda || '₡'
   const moneda = negocio?.moneda || 'CRC'
@@ -246,7 +246,8 @@ export default function CotizacionDetallePage() {
     esSaldoActivo && cotizacion.total > 0
       ? Math.min(100, Math.round((cotizacion.totalAbonado / cotizacion.total) * 100))
       : 0
-  const puedeAbonar = cotizacion.estado === 'APROBADA' && cotizacion.saldoPendiente > 0
+  const puedeAbonar =
+    puedeEditar && cotizacion.estado === 'APROBADA' && cotizacion.saldoPendiente > 0
 
   return (
     <div className="profab-detail space-y-4 md:space-y-5">
@@ -270,24 +271,26 @@ export default function CotizacionDetallePage() {
           Historial
         </Link>
 
-        <div className="flex items-center gap-2">
-          <Link
-            to={`/cotizaciones/${cotizacion.id}/editar`}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full salcot-btn-secondary text-xs font-bold"
-          >
-            <Pencil className="w-3.5 h-3.5 text-[var(--salcot-text-2)]" />
-            Editar
-          </Link>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handleEliminarCotizacion}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full salcot-btn-secondary text-xs font-bold text-[var(--salcot-text-2)] hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Eliminar
-          </button>
-        </div>
+        {!esSoloLectura && (
+          <div className="flex items-center gap-2">
+            <Link
+              to={`/cotizaciones/${cotizacion.id}/editar`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full salcot-btn-secondary text-xs font-bold"
+            >
+              <Pencil className="w-3.5 h-3.5 text-[var(--salcot-text-2)]" />
+              Editar
+            </Link>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleEliminarCotizacion}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full salcot-btn-secondary text-xs font-bold text-[var(--salcot-text-2)] hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Eliminar
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Cabecera limpia del documento */}
@@ -321,6 +324,15 @@ export default function CotizacionDetallePage() {
             <p className="text-[11px] font-medium text-[var(--salcot-text-muted)]">
               {docMeta.tituloCorto} · Plantilla{' '}
               <strong className="text-[var(--salcot-text)]">{snapshotTemplate.nombre}</strong>
+              {cotizacion.creadoPorNombre && (
+                <>
+                  {' '}
+                  · Hecha por{' '}
+                  <strong className="text-[var(--salcot-text)]">
+                    {cotizacion.creadoPorNombre}
+                  </strong>
+                </>
+              )}
             </p>
           </div>
 
@@ -373,6 +385,8 @@ export default function CotizacionDetallePage() {
           cotizacion={cotizacion}
           esSaldoActivo={esSaldoActivo}
           puedeAbonar={puedeAbonar}
+          canChangeEstado={puedeEditar}
+          canVoidAbono={esAdminODueno}
           simbolo={simbolo}
           moneda={moneda}
           busy={busy}

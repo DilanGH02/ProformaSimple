@@ -8,6 +8,9 @@ export class UsuarioEntity {
   @Column({ name: 'CORREO', type: 'varchar', length: 150, nullable: true })
   correo: string | null;
 
+  @Column({ name: 'NOMBRE', type: 'varchar', length: 120, nullable: true })
+  nombre: string | null;
+
   @Column({ name: 'CONTRASENA_HASH', type: 'varchar', length: 255, nullable: true })
   contrasenaHash: string | null;
 
@@ -16,6 +19,9 @@ export class UsuarioEntity {
 
   @Column({ name: 'ONBOARDING_COMPLETO', type: 'tinyint', nullable: true })
   onboardingCompleto: number | null;
+
+  @Column({ name: 'ULTIMO_NEGOCIO_ID', type: 'bigint', nullable: true })
+  ultimoNegocioId: number | null;
 
   @Column({ name: 'ULTIMO_ACCESO', type: 'datetime', nullable: true })
   ultimoAcceso: Date | null;

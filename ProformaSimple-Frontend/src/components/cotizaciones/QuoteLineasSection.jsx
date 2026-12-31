@@ -1,4 +1,5 @@
-import { ListChecks, Minus, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Boxes, ListChecks, Minus, Plus, Trash2 } from 'lucide-react'
 import { formatMoney } from '../../utils/formatters.js'
 
 export default function QuoteLineasSection({
@@ -6,13 +7,28 @@ export default function QuoteLineasSection({
   lines,
   simbolo,
   moneda,
+  frequentItems = [],
+  onSelectFrequentItem,
   onAddLine,
+  onOpenCatalog,
   onUpdateLine,
   onRemoveLine,
   showGarantia,
   notasGarantia,
   setNotasGarantia,
 }) {
+  const [activeSuggestIdx, setActiveSuggestIdx] = useState(null)
+
+  const getFilteredFrequent = (text) => {
+    const q = String(text || '').trim().toLowerCase()
+    return frequentItems
+      .filter((it) => {
+        const desc = (it.descripcion || '').toLowerCase()
+        if (!q) return true
+        return desc.includes(q) && desc !== q
+      })
+      .slice(0, 6)
+  }
   const stepQuantity = (idx, currentVal, delta) => {
     const parsed = parseInt(String(currentVal || '1'), 10)
     const base = Number.isFinite(parsed) && parsed > 0 ? parsed : 1
@@ -51,16 +67,53 @@ export default function QuoteLineasSection({
                 {idx + 1}
               </span>
 
-              <div className="quote-line-description min-w-0">
+              <div className="quote-line-description min-w-0 relative">
                 <input
                   type="text"
                   aria-label={`Descripción de la línea ${idx + 1}`}
                   maxLength={255}
                   value={item.descripcion}
-                  onChange={(e) => onUpdateLine(idx, 'descripcion', e.target.value)}
+                  onFocus={() => setActiveSuggestIdx(idx)}
+                  onBlur={() => setTimeout(() => setActiveSuggestIdx(null), 160)}
+                  onChange={(e) => {
+                    onUpdateLine(idx, 'descripcion', e.target.value)
+                    setActiveSuggestIdx(idx)
+                  }}
                   placeholder={`Descripción #${idx + 1}`}
                   className="salcot-input"
                 />
+
+                {activeSuggestIdx === idx &&
+                  onSelectFrequentItem &&
+                  (() => {
+                    const matches = getFilteredFrequent(item.descripcion)
+                    if (matches.length === 0) return null
+                    return (
+                      <div className="absolute left-0 right-0 top-full mt-1 rounded-2xl bg-[var(--salcot-surface)] border border-[var(--salcot-border-strong)] shadow-xl z-30 overflow-hidden">
+                        <p className="px-3.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--salcot-text-muted)] bg-[var(--salcot-surface-2)] border-b border-[var(--salcot-border)]">
+                          Ítems usados anteriormente
+                        </p>
+                        {matches.map((freq, mIdx) => (
+                          <button
+                            key={`${freq.descripcion}-${mIdx}`}
+                            type="button"
+                            onMouseDown={() => {
+                              onSelectFrequentItem(idx, freq)
+                              setActiveSuggestIdx(null)
+                            }}
+                            className="w-full px-3.5 py-2 text-left hover:bg-[var(--salcot-surface-2)] flex items-center justify-between gap-2.5 transition cursor-pointer"
+                          >
+                            <span className="text-xs sm:text-sm font-semibold text-[var(--salcot-text)] truncate">
+                              {freq.descripcion}
+                            </span>
+                            <span className="text-xs font-mono-num font-bold text-[var(--salcot-accent-text)] shrink-0">
+                              {formatMoney(freq.precioUnitario, simbolo, moneda)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )
+                  })()}
               </div>
 
               <label className="min-w-0">
@@ -140,14 +193,27 @@ export default function QuoteLineasSection({
         })}
       </div>
 
-      <button
-        type="button"
-        onClick={onAddLine}
-        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-dashed border-[var(--salcot-border-strong)] bg-[var(--salcot-surface-2)] hover:border-[var(--salcot-accent)] hover:bg-[var(--salcot-accent-soft)] text-xs font-bold text-[var(--salcot-text)] hover:text-[var(--salcot-accent-text)] transition cursor-pointer"
-      >
-        <Plus className="w-4 h-4" />
-        Agregar otra línea
-      </button>
+      <div className={`grid gap-2 ${onOpenCatalog ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <button
+          type="button"
+          onClick={onAddLine}
+          className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-dashed border-[var(--salcot-border-strong)] bg-[var(--salcot-surface-2)] hover:border-[var(--salcot-accent)] hover:bg-[var(--salcot-accent-soft)] text-xs font-bold text-[var(--salcot-text)] hover:text-[var(--salcot-accent-text)] transition cursor-pointer"
+        >
+          <Plus className="w-4 h-4 shrink-0" />
+          <span className="truncate">Agregar línea</span>
+        </button>
+
+        {onOpenCatalog && (
+          <button
+            type="button"
+            onClick={onOpenCatalog}
+            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl salcot-btn-secondary text-xs font-bold cursor-pointer"
+          >
+            <Boxes className="w-4 h-4 text-[var(--salcot-accent-text)] shrink-0" />
+            <span className="truncate">Del catálogo</span>
+          </button>
+        )}
+      </div>
 
       {showGarantia && (
         <div className="salcot-group">

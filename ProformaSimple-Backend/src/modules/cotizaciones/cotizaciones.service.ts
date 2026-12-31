@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
+import { AuthTenant } from '../../common/auth-request';
 import {
   formatConsecutivo,
   roundMoney,
@@ -17,7 +18,6 @@ import {
   serializeJsonRecord,
 } from '../../common/utils/template.util';
 import { ClienteEntity } from '../clientes/entity/cliente.entity';
-import { NegocioEntity } from '../negocios/entity/negocio.entity';
 import { PlantillaEntity } from '../plantillas/entity/plantilla.entity';
 import { PlantillasService } from '../plantillas/plantillas.service';
 import { SuscripcionesService } from '../suscripciones/suscripciones.service';
@@ -32,6 +32,19 @@ import { CotizacionItemEntity } from './entity/cotizacion-item.entity';
 import { CotizacionMetadatosEntity } from './entity/cotizacion-metadatos.entity';
 import { CotizacionEntity } from './entity/cotizacion.entity';
 
+function isCotizacionVencida(
+  fechaEmision?: string | null,
+  validezDias?: number | null,
+): boolean {
+  if (!fechaEmision || !validezDias || validezDias <= 0) return false;
+  const clean = String(fechaEmision).slice(0, 10);
+  const [y, m, d] = clean.split('-').map(Number);
+  if (!y || !m || !d) return false;
+  const exp = new Date(Date.UTC(y, m - 1, d + Number(validezDias)));
+  const expIso = exp.toISOString().slice(0, 10);
+  return todayIsoDate() > expIso;
+}
+
 @Injectable()
 export class CotizacionesService {
   constructor(
@@ -40,14 +53,75 @@ export class CotizacionesService {
     private readonly plantillas: PlantillasService,
   ) {}
 
-  async obtenerResumen(usuarioId: number) {
+  private assertCanAccessQuote(
+    tenant: AuthTenant,
+    actorUserId: number,
+    cotizacion: CotizacionEntity | null,
+  ): asserts cotizacion is CotizacionEntity {
+    if (!cotizacion || Number(cotizacion.negocioId) !== tenant.negocioId) {
+      throw new NotFoundException('Cotización no encontrada.');
+    }
+    // Regla R2: El rol TECNICO solo visualiza y opera las cotizaciones creadas por él mismo
+    if (
+      tenant.rol === 'TECNICO' &&
+      Number(cotizacion.createdBy ?? cotizacion.usuarioId) !== actorUserId
+    ) {
+      throw new NotFoundException('Cotización no encontrada.');
+    }
+  }
+
+  private async obtenerMapaCreadores(
+    negocioId: number,
+    creatorIds: number[],
+  ): Promise<Map<number, string>> {
+    const unique = [
+      ...new Set(creatorIds.filter((id) => Number.isFinite(id) && id > 0)),
+    ];
+    if (unique.length === 0) return new Map();
+
+    const rows = await this.db.query<
+      Array<{
+        usuarioId: number;
+        nombreMostrado: string | null;
+        nombreUsuario: string | null;
+        correo: string | null;
+      }>
+    >(
+      `SELECT u.ID AS usuarioId,
+              nm.NOMBRE_MOSTRADO AS nombreMostrado,
+              u.NOMBRE AS nombreUsuario,
+              u.CORREO AS correo
+       FROM usuarios u
+       LEFT JOIN negocio_miembros nm
+         ON nm.USUARIO_ID = u.ID AND nm.NEGOCIO_ID = ?
+       WHERE u.ID IN (${unique.map(() => '?').join(',')})`,
+      [negocioId, ...unique],
+    );
+
+    return new Map(
+      rows.map((r) => [
+        Number(r.usuarioId),
+        r.nombreMostrado?.trim() ||
+          r.nombreUsuario?.trim() ||
+          (r.correo || 'Miembro').split('@')[0],
+      ]),
+    );
+  }
+
+  async obtenerResumen(tenant: AuthTenant, actorUserId: number) {
+    const soloPropias = tenant.rol === 'TECNICO';
+    const extraClause = soloPropias ? ' AND CREATED_BY = ?' : '';
+    const params = soloPropias
+      ? [tenant.negocioId, actorUserId]
+      : [tenant.negocioId];
+
     const [porCobrarRow] = await this.db.query<
       Array<{ total: string | number; cantidad: string | number }>
     >(
       `SELECT COALESCE(SUM(SALDO_PENDIENTE), 0) AS total, COUNT(*) AS cantidad
        FROM cotizaciones
-       WHERE USUARIO_ID = ? AND IS_ACTIVE = 1 AND ESTADO = 'APROBADA'`,
-      [usuarioId],
+       WHERE NEGOCIO_ID = ? AND IS_ACTIVE = 1 AND ESTADO = 'APROBADA'${extraClause}`,
+      params,
     );
 
     const [pendienteRow] = await this.db.query<
@@ -55,8 +129,8 @@ export class CotizacionesService {
     >(
       `SELECT COALESCE(SUM(TOTAL), 0) AS total, COUNT(*) AS cantidad
        FROM cotizaciones
-       WHERE USUARIO_ID = ? AND IS_ACTIVE = 1 AND ESTADO = 'PENDIENTE'`,
-      [usuarioId],
+       WHERE NEGOCIO_ID = ? AND IS_ACTIVE = 1 AND ESTADO = 'PENDIENTE'${extraClause}`,
+      params,
     );
 
     const [pagadoRow] = await this.db.query<
@@ -64,11 +138,14 @@ export class CotizacionesService {
     >(
       `SELECT COALESCE(SUM(TOTAL_ABONADO), 0) AS total, COUNT(*) AS cantidad
        FROM cotizaciones
-       WHERE USUARIO_ID = ? AND IS_ACTIVE = 1 AND ESTADO = 'PAGADA'`,
-      [usuarioId],
+       WHERE NEGOCIO_ID = ? AND IS_ACTIVE = 1 AND ESTADO = 'PAGADA'${extraClause}`,
+      params,
     );
 
-    const suscripcion = await this.suscripciones.obtenerEstado(usuarioId);
+    const suscripcion = await this.suscripciones.obtenerEstado(
+      tenant.negocioId,
+      actorUserId,
+    );
 
     return {
       totalPorCobrar: roundMoney(Number(porCobrarRow?.total ?? 0)),
@@ -81,18 +158,32 @@ export class CotizacionesService {
     };
   }
 
-  async listar(usuarioId: number, filtro?: string, q?: string) {
+  async listar(
+    tenant: AuthTenant,
+    actorUserId: number,
+    filtro?: string,
+    q?: string,
+    creadoPorFilter?: number,
+  ) {
     const qb = this.db
       .getRepository(CotizacionEntity)
       .createQueryBuilder('c')
-      .where('c.usuarioId = :usuarioId', { usuarioId })
+      .where('c.negocioId = :negocioId', { negocioId: tenant.negocioId })
       .andWhere('c.isActive = 1');
+
+    if (tenant.rol === 'TECNICO') {
+      qb.andWhere('c.createdBy = :actorUserId', { actorUserId });
+    } else if (creadoPorFilter && creadoPorFilter > 0) {
+      qb.andWhere('c.createdBy = :creadoPorFilter', { creadoPorFilter });
+    }
 
     const normalizedFilter = (filtro || 'todos').toLowerCase();
     if (normalizedFilter === 'pendientes') {
       qb.andWhere('c.estado = :estado', { estado: 'PENDIENTE' });
     } else if (normalizedFilter === 'saldos') {
-      qb.andWhere('c.estado IN (:...estados)', { estados: ['APROBADA', 'PAGADA'] });
+      qb.andWhere('c.estado IN (:...estados)', {
+        estados: ['APROBADA', 'PAGADA'],
+      });
     } else if (normalizedFilter === 'con_saldo') {
       qb.andWhere('c.estado = :estado', { estado: 'APROBADA' });
       qb.andWhere('c.saldoPendiente > 0');
@@ -129,24 +220,30 @@ export class CotizacionesService {
     }
 
     const ids = rows.map((r) => Number(r.id));
-    const [abonoCounts, metadatosRows, plantillasMap] = await Promise.all([
-      this.db.query<Array<{ cotizacionId: string | number; total: string | number }>>(
-        `SELECT COTIZACION_ID AS cotizacionId, COUNT(*) AS total
-         FROM abonos
-         WHERE IS_ACTIVE = 1 AND COTIZACION_ID IN (${ids.map(() => '?').join(',')})
-         GROUP BY COTIZACION_ID`,
-        ids,
-      ),
-      this.db
-        .getRepository(CotizacionMetadatosEntity)
-        .createQueryBuilder('m')
-        .where('m.isActive = 1')
-        .andWhere('m.cotizacionId IN (:...ids)', { ids })
-        .getMany(),
-      this.plantillas.obtenerMapaPorIds(
-        rows.map((r) => Number(r.plantillaId ?? 0)),
-      ),
-    ]);
+    const creatorIds = rows.map((r) => Number(r.createdBy ?? r.usuarioId ?? 0));
+
+    const [abonoCounts, metadatosRows, plantillasMap, creadoresMap] =
+      await Promise.all([
+        this.db.query<
+          Array<{ cotizacionId: string | number; total: string | number }>
+        >(
+          `SELECT COTIZACION_ID AS cotizacionId, COUNT(*) AS total
+           FROM abonos
+           WHERE IS_ACTIVE = 1 AND COTIZACION_ID IN (${ids.map(() => '?').join(',')})
+           GROUP BY COTIZACION_ID`,
+          ids,
+        ),
+        this.db
+          .getRepository(CotizacionMetadatosEntity)
+          .createQueryBuilder('m')
+          .where('m.isActive = 1')
+          .andWhere('m.cotizacionId IN (:...ids)', { ids })
+          .getMany(),
+        this.plantillas.obtenerMapaPorIds(
+          rows.map((r) => Number(r.plantillaId ?? 0)),
+        ),
+        this.obtenerMapaCreadores(tenant.negocioId, creatorIds),
+      ]);
 
     const abonoMap = new Map(
       abonoCounts.map((r) => [Number(r.cotizacionId), Number(r.total)]),
@@ -155,49 +252,72 @@ export class CotizacionesService {
       metadatosRows.map((m) => [Number(m.cotizacionId), m]),
     );
 
-    return rows.map((row) =>
-      this.serializeSummary(
+    return rows.map((row) => {
+      const creatorId = Number(row.createdBy ?? row.usuarioId ?? 0);
+      return this.serializeSummary(
         row,
         abonoMap.get(Number(row.id)) ?? 0,
         metaMap.get(Number(row.id)) ?? null,
-        row.plantillaId ? plantillasMap.get(Number(row.plantillaId)) ?? null : null,
-      ),
-    );
+        row.plantillaId
+          ? plantillasMap.get(Number(row.plantillaId)) ?? null
+          : null,
+        creadoresMap.get(creatorId) ?? null,
+      );
+    });
   }
 
-  async obtenerDetalle(usuarioId: number, cotizacionId: number) {
+  async obtenerDetalle(
+    tenant: AuthTenant,
+    actorUserId: number,
+    cotizacionId: number,
+  ) {
     const cotizacion = await this.db.getRepository(CotizacionEntity).findOne({
-      where: { id: cotizacionId, usuarioId, isActive: 1 },
+      where: { id: cotizacionId, negocioId: tenant.negocioId, isActive: 1 },
     });
-    if (!cotizacion) {
-      throw new NotFoundException('Cotización no encontrada.');
-    }
+    this.assertCanAccessQuote(tenant, actorUserId, cotizacion);
 
-    const [items, abonos, metadatos, plantilla] = await Promise.all([
-      this.db.getRepository(CotizacionItemEntity).find({
-        where: { cotizacionId: Number(cotizacion.id), isActive: 1 },
-        order: { orden: 'ASC', id: 'ASC' },
-      }),
-      this.db.getRepository(AbonoEntity).find({
-        where: { cotizacionId: Number(cotizacion.id), isActive: 1 },
-        order: { fechaPago: 'ASC', id: 'ASC' },
-      }),
-      this.db.getRepository(CotizacionMetadatosEntity).findOne({
-        where: { cotizacionId: Number(cotizacion.id), isActive: 1 },
-      }),
-      cotizacion.plantillaId
-        ? this.plantillas.obtenerPorId(Number(cotizacion.plantillaId))
-        : Promise.resolve(null),
-    ]);
+    const creatorId = Number(cotizacion.createdBy ?? cotizacion.usuarioId ?? 0);
+
+    const [items, abonos, metadatos, plantilla, creadoresMap] =
+      await Promise.all([
+        this.db.getRepository(CotizacionItemEntity).find({
+          where: { cotizacionId: Number(cotizacion.id), isActive: 1 },
+          order: { orden: 'ASC', id: 'ASC' },
+        }),
+        this.db.getRepository(AbonoEntity).find({
+          where: { cotizacionId: Number(cotizacion.id), isActive: 1 },
+          order: { fechaPago: 'ASC', id: 'ASC' },
+        }),
+        this.db.getRepository(CotizacionMetadatosEntity).findOne({
+          where: { cotizacionId: Number(cotizacion.id), isActive: 1 },
+        }),
+        cotizacion.plantillaId
+          ? this.plantillas.obtenerPorId(Number(cotizacion.plantillaId))
+          : Promise.resolve(null),
+        this.obtenerMapaCreadores(tenant.negocioId, [creatorId]),
+      ]);
 
     return {
-      ...this.serializeSummary(cotizacion, abonos.length, metadatos, plantilla),
+      ...this.serializeSummary(
+        cotizacion,
+        abonos.length,
+        metadatos,
+        plantilla,
+        creadoresMap.get(creatorId) ?? null,
+      ),
       items: items.map((item) => ({
         id: Number(item.id),
+        catalogoItemId: item.catalogoItemId
+          ? Number(item.catalogoItemId)
+          : null,
+        equipoId: item.equipoId ? Number(item.equipoId) : null,
         orden: Number(item.orden ?? 1),
         descripcion: item.descripcion ?? '',
+        unidad: item.unidad ?? '',
         cantidad: Number(item.cantidad ?? 1),
-        precioUnitario: roundMoney(Number(item.precioUnitario ?? item.monto ?? 0)),
+        precioUnitario: roundMoney(
+          Number(item.precioUnitario ?? item.monto ?? 0),
+        ),
         monto: roundMoney(Number(item.monto ?? 0)),
       })),
       abonos: abonos.map((abono) => ({
@@ -208,14 +328,22 @@ export class CotizacionesService {
         fechaPago: abono.fechaPago ?? todayIsoDate(),
         referencia: abono.referencia ?? '',
         nota: abono.nota ?? '',
+        createdBy: abono.createdBy ? Number(abono.createdBy) : null,
         dateCreated: abono.dateCreated,
       })),
     };
   }
 
-  async crear(usuarioId: number, dto: CreateCotizacionDto) {
-    // Regla 14: Verificar límite mensual del plan antes de crear
-    const estadoPlan = await this.suscripciones.obtenerEstado(usuarioId);
+  async crear(
+    tenant: AuthTenant,
+    actorUserId: number,
+    dto: CreateCotizacionDto,
+  ) {
+    const negocioId = tenant.negocioId;
+    const estadoPlan = await this.suscripciones.obtenerEstado(
+      negocioId,
+      actorUserId,
+    );
     if (!estadoPlan.puedeCrearDocumento) {
       throw new ForbiddenException(
         `Alcanzaste el límite de ${estadoPlan.limiteDocumentosMes} documentos este mes en tu Plan Gratis. Pasa a Plan Pro para documentos ilimitados.`,
@@ -226,31 +354,36 @@ export class CotizacionesService {
       const cantidad = item.cantidad ?? 1;
       const precioUnitario = item.precioUnitario ?? roundMoney(item.monto ?? 0);
       return {
+        catalogoItemId: item.catalogoItemId ?? null,
+        equipoId: item.equipoId ?? null,
         descripcion: item.descripcion.trim(),
+        unidad: item.unidad?.trim() || null,
         cantidad,
         precioUnitario,
         monto: roundMoney(cantidad * precioUnitario),
       };
     });
-    const subtotal = roundMoney(items.reduce((acc, item) => acc + item.monto, 0));
+    const subtotal = roundMoney(
+      items.reduce((acc, item) => acc + item.monto, 0),
+    );
     if (subtotal <= 0) {
       throw new BadRequestException(
         'El monto total de las líneas debe ser mayor a 0.',
       );
     }
 
-    // Resolver y validar plantilla solicitada (si se indicó override; si no, se hereda del negocio)
     const plantillaOverride =
       dto.plantillaId !== undefined || dto.plantillaPdf !== undefined
-        ? await this.plantillas.resolverParaUsuario(
-            usuarioId,
+        ? await this.plantillas.resolverParaNegocio(
+            negocioId,
+            actorUserId,
             { plantillaId: dto.plantillaId, codigo: dto.plantillaPdf },
             true,
           )
         : null;
 
     const createdId = await this.db.transaction(async (manager) => {
-      // Regla 10: Consecutivo único por usuario con bloqueo FOR UPDATE
+      // Consecutivo único por NEGOCIO_ID con bloqueo FOR UPDATE
       const [negocioRow] = await manager.query<
         Array<{
           id: number;
@@ -276,59 +409,38 @@ export class CotizacionesService {
                 NOTA_LEGAL_DEFECTO AS notaLegalDefecto,
                 PLANTILLA_CONFIG AS plantillaConfig
          FROM negocios
-         WHERE USUARIO_ID = ? AND IS_ACTIVE = 1
+         WHERE ID = ? AND IS_ACTIVE = 1
          LIMIT 1
          FOR UPDATE`,
-        [usuarioId],
+        [negocioId],
       );
 
-      let consecutivo = 1;
-      let negocioPlantillaId: number | null = negocioRow?.plantillaId
+      if (!negocioRow) {
+        throw new NotFoundException('Negocio no encontrado.');
+      }
+
+      const consecutivo = Number(negocioRow.siguienteConsecutivo ?? 1);
+      const negocioPlantillaId: number | null = negocioRow.plantillaId
         ? Number(negocioRow.plantillaId)
         : null;
 
-      if (negocioRow) {
-        consecutivo = Number(negocioRow.siguienteConsecutivo ?? 1);
-        await manager.query(
-          `UPDATE negocios
-           SET SIGUIENTE_CONSECUTIVO = ?, MODIFIED_BY = ?
-           WHERE ID = ?`,
-          [consecutivo + 1, usuarioId, Number(negocioRow.id)],
-        );
-      } else {
-        const plantillaDef = await this.plantillas.obtenerDefecto();
-        negocioPlantillaId = plantillaDef ? Number(plantillaDef.id) : null;
-        await manager.save(
-          NegocioEntity,
-          manager.create(NegocioEntity, {
-            usuarioId,
-            plantillaId: negocioPlantillaId,
-            nombre: 'Mi Taller',
-            pais: 'CR',
-            moneda: 'CRC',
-            simboloMoneda: '₡',
-            terminoDocumento: 'PROFORMA',
-            impuestoNombre: 'IVA',
-            impuestoPorcentaje: 13,
-            aplicaImpuestoDefecto: 0,
-            validezDiasDefecto: 15,
-            siguienteConsecutivo: 2,
-            createdBy: usuarioId,
-            modifiedBy: usuarioId,
-            isActive: 1,
-          }),
-        );
-      }
+      await manager.query(
+        `UPDATE negocios
+         SET SIGUIENTE_CONSECUTIVO = ?, MODIFIED_BY = ?
+         WHERE ID = ?`,
+        [consecutivo + 1, actorUserId, negocioId],
+      );
 
       const plantillaFinal = plantillaOverride
         ? plantillaOverride
-        : await this.plantillas.resolverParaUsuario(
-            usuarioId,
+        : await this.plantillas.resolverParaNegocio(
+            negocioId,
+            actorUserId,
             { plantillaId: negocioPlantillaId },
             false,
           );
 
-      // Reutilizar o guardar cliente en el directorio maestro `clientes`
+      // Reutilizar o guardar cliente en el directorio maestro del negocio
       const clienteNombre = dto.clienteNombre.trim();
       const clienteCodigo = dto.clienteCodigo?.trim() || null;
       const clienteCompania = dto.clienteCompania?.trim() || null;
@@ -365,14 +477,14 @@ export class CotizacionesService {
           changed = true;
         }
         if (changed) {
-          target.modifiedBy = usuarioId;
+          target.modifiedBy = actorUserId;
           await manager.save(ClienteEntity, target);
         }
       };
 
       if (clienteId) {
         const existente = await manager.findOne(ClienteEntity, {
-          where: { id: clienteId, usuarioId, isActive: 1 },
+          where: { id: clienteId, negocioId, isActive: 1 },
         });
         if (!existente) {
           clienteId = null;
@@ -383,7 +495,7 @@ export class CotizacionesService {
 
       if (!clienteId) {
         const existentePorNombre = await manager.findOne(ClienteEntity, {
-          where: { usuarioId, nombre: clienteNombre, isActive: 1 },
+          where: { negocioId, nombre: clienteNombre, isActive: 1 },
         });
         if (existentePorNombre) {
           clienteId = Number(existentePorNombre.id);
@@ -392,7 +504,8 @@ export class CotizacionesService {
           const nuevoCliente = await manager.save(
             ClienteEntity,
             manager.create(ClienteEntity, {
-              usuarioId,
+              negocioId,
+              usuarioId: actorUserId,
               nombre: clienteNombre,
               codigoCliente: clienteCodigo,
               compania: clienteCompania,
@@ -400,8 +513,8 @@ export class CotizacionesService {
               ciudad: clienteCiudad,
               correo: clienteCorreo,
               telefonoWhatsapp: clienteTelefono,
-              createdBy: usuarioId,
-              modifiedBy: usuarioId,
+              createdBy: actorUserId,
+              modifiedBy: actorUserId,
               isActive: 1,
             }),
           );
@@ -409,12 +522,11 @@ export class CotizacionesService {
         }
       }
 
-      // Defaults del negocio y campos comerciales (se guardan en `cotizacion_metadatos`)
-      const plantillaConfig = parseJsonRecord(negocioRow?.plantillaConfig);
+      const plantillaConfig = parseJsonRecord(negocioRow.plantillaConfig);
       const vendedor =
         dto.vendedor !== undefined
           ? dto.vendedor.trim() || null
-          : negocioRow?.vendedorDefecto?.trim() || null;
+          : negocioRow.vendedorDefecto?.trim() || tenant.nombreMostrado || null;
       const ordenCompra =
         dto.ordenCompra !== undefined
           ? dto.ordenCompra.trim() || null
@@ -439,22 +551,21 @@ export class CotizacionesService {
       const notaLegal =
         dto.notaLegal !== undefined
           ? dto.notaLegal.trim() || null
-          : negocioRow?.notaLegalDefecto?.trim() || null;
+          : negocioRow.notaLegalDefecto?.trim() || null;
 
-      // Regla 4 & 11: Snapshot de impuesto
       const aplicaImpuesto =
         dto.aplicaImpuesto !== undefined
           ? dto.aplicaImpuesto
-          : Boolean(negocioRow?.aplicaImpuestoDefecto);
+          : Boolean(negocioRow.aplicaImpuestoDefecto);
 
       const impuestoNombre = aplicaImpuesto
-        ? dto.impuestoNombre?.trim() || negocioRow?.impuestoNombre || 'IVA'
+        ? dto.impuestoNombre?.trim() || negocioRow.impuestoNombre || 'IVA'
         : null;
       const impuestoPorcentaje = aplicaImpuesto
         ? roundMoney(
             dto.impuestoPorcentaje !== undefined
               ? dto.impuestoPorcentaje
-              : Number(negocioRow?.impuestoPorcentaje ?? 13),
+              : Number(negocioRow.impuestoPorcentaje ?? 13),
           )
         : null;
       const montoImpuesto = aplicaImpuesto
@@ -462,14 +573,17 @@ export class CotizacionesService {
         : 0;
       const otrosMonto = roundMoney(Number(dto.otrosMonto ?? 0));
       if (otrosMonto < 0) {
-        throw new BadRequestException('El monto de otros cargos no puede ser negativo.');
+        throw new BadRequestException(
+          'El monto de otros cargos no puede ser negativo.',
+        );
       }
       const total = roundMoney(subtotal + montoImpuesto + otrosMonto);
       if (total > 999999999999.99) {
-        throw new BadRequestException('El total excede el importe máximo permitido.');
+        throw new BadRequestException(
+          'El total excede el importe máximo permitido.',
+        );
       }
 
-      // Regla 3 & 7: Validar adelanto inicial (si existe, se inserta en abonos)
       const adelantoMonto = roundMoney(Number(dto.adelantoMonto ?? 0));
       if (adelantoMonto < 0) {
         throw new BadRequestException('El adelanto no puede ser negativo.');
@@ -490,7 +604,7 @@ export class CotizacionesService {
 
       const fechaEmision = dto.fechaEmision || todayIsoDate();
       const validezDias =
-        dto.validezDias ?? Number(negocioRow?.validezDiasDefecto ?? 15);
+        dto.validezDias ?? Number(negocioRow.validezDiasDefecto ?? 15);
 
       const mergedExtra: Record<string, unknown> = {
         ...(typeof plantillaConfig.tiempoEntregaDefecto === 'string' &&
@@ -504,11 +618,11 @@ export class CotizacionesService {
         ...(dto.datosExtra || {}),
       };
 
-      // 1) Guardar tabla principal ligera `cotizaciones`
       const savedCotizacion = await manager.save(
         CotizacionEntity,
         manager.create(CotizacionEntity, {
-          usuarioId,
+          negocioId,
+          usuarioId: actorUserId,
           clienteId,
           plantillaId: plantillaFinal.id,
           consecutivo,
@@ -528,18 +642,18 @@ export class CotizacionesService {
           totalAbonado: adelantoMonto,
           saldoPendiente,
           estado: estadoInicial,
-          createdBy: usuarioId,
-          modifiedBy: usuarioId,
+          createdBy: actorUserId,
+          modifiedBy: actorUserId,
           isActive: 1,
         }),
       );
 
       const cotizacionId = Number(savedCotizacion.id);
 
-      // 2) Guardar tabla satélite 1 a 1 `cotizacion_metadatos`
       await manager.save(
         CotizacionMetadatosEntity,
         manager.create(CotizacionMetadatosEntity, {
+          negocioId,
           cotizacionId,
           plantillaCodigo: plantillaFinal.codigo,
           clienteCodigo,
@@ -553,38 +667,38 @@ export class CotizacionesService {
           terminos,
           notaLegal,
           datosExtra: serializeJsonRecord(mergedExtra),
-          createdBy: usuarioId,
-          modifiedBy: usuarioId,
+          createdBy: actorUserId,
+          modifiedBy: actorUserId,
           isActive: 1,
         }),
       );
 
-      // 3) Guardar líneas en `cotizacion_items`
       const itemEntities = items.map((item, idx) =>
         manager.create(CotizacionItemEntity, {
+          negocioId,
           cotizacionId,
           orden: idx + 1,
           ...item,
-          createdBy: usuarioId,
-          modifiedBy: usuarioId,
+          createdBy: actorUserId,
+          modifiedBy: actorUserId,
           isActive: 1,
         }),
       );
       await manager.save(CotizacionItemEntity, itemEntities);
 
-      // 4) Guardar adelanto inicial en `abonos` si aplica
       if (adelantoMonto > 0) {
         await manager.save(
           AbonoEntity,
           manager.create(AbonoEntity, {
+            negocioId,
             cotizacionId,
             monto: adelantoMonto,
             metodoPago: dto.adelantoMetodoPago || 'SINPE',
             fechaPago: fechaEmision,
             referencia: dto.adelantoReferencia?.trim() || null,
             nota: dto.adelantoNota?.trim() || 'Adelanto inicial',
-            createdBy: usuarioId,
-            modifiedBy: usuarioId,
+            createdBy: actorUserId,
+            modifiedBy: actorUserId,
             isActive: 1,
           }),
         );
@@ -593,11 +707,12 @@ export class CotizacionesService {
       return cotizacionId;
     });
 
-    return this.obtenerDetalle(usuarioId, createdId);
+    return this.obtenerDetalle(tenant, actorUserId, createdId);
   }
 
   async actualizar(
-    usuarioId: number,
+    tenant: AuthTenant,
+    actorUserId: number,
     cotizacionId: number,
     dto: UpdateCotizacionDto,
   ) {
@@ -605,13 +720,18 @@ export class CotizacionesService {
       const cantidad = item.cantidad ?? 1;
       const precioUnitario = item.precioUnitario ?? roundMoney(item.monto ?? 0);
       return {
+        catalogoItemId: item.catalogoItemId ?? null,
+        equipoId: item.equipoId ?? null,
         descripcion: item.descripcion.trim(),
+        unidad: item.unidad?.trim() || null,
         cantidad,
         precioUnitario,
         monto: roundMoney(cantidad * precioUnitario),
       };
     });
-    const subtotal = roundMoney(items.reduce((acc, item) => acc + item.monto, 0));
+    const subtotal = roundMoney(
+      items.reduce((acc, item) => acc + item.monto, 0),
+    );
     if (subtotal <= 0) {
       throw new BadRequestException(
         'El monto total de las líneas debe ser mayor a 0.',
@@ -620,11 +740,9 @@ export class CotizacionesService {
 
     await this.db.transaction(async (manager) => {
       const cotizacion = await manager.findOne(CotizacionEntity, {
-        where: { id: cotizacionId, usuarioId, isActive: 1 },
+        where: { id: cotizacionId, negocioId: tenant.negocioId, isActive: 1 },
       });
-      if (!cotizacion) {
-        throw new NotFoundException('Cotización no encontrada.');
-      }
+      this.assertCanAccessQuote(tenant, actorUserId, cotizacion);
 
       const aplicaImpuesto =
         dto.aplicaImpuesto !== undefined
@@ -645,11 +763,15 @@ export class CotizacionesService {
         : 0;
       const otrosMonto = roundMoney(Number(dto.otrosMonto ?? 0));
       if (otrosMonto < 0) {
-        throw new BadRequestException('El monto de otros cargos no puede ser negativo.');
+        throw new BadRequestException(
+          'El monto de otros cargos no puede ser negativo.',
+        );
       }
       const total = roundMoney(subtotal + montoImpuesto + otrosMonto);
       if (total > 999999999999.99) {
-        throw new BadRequestException('El total excede el importe máximo permitido.');
+        throw new BadRequestException(
+          'El total excede el importe máximo permitido.',
+        );
       }
 
       const totalAbonado = roundMoney(Number(cotizacion.totalAbonado ?? 0));
@@ -670,7 +792,8 @@ export class CotizacionesService {
       cotizacion.clienteNombre = dto.clienteNombre.trim();
       cotizacion.clienteTelefono = dto.clienteTelefono?.trim() || null;
       if (dto.fechaEmision) cotizacion.fechaEmision = dto.fechaEmision;
-      if (dto.validezDias !== undefined) cotizacion.validezDias = dto.validezDias;
+      if (dto.validezDias !== undefined)
+        cotizacion.validezDias = dto.validezDias;
       if (dto.descripcionGeneral !== undefined) {
         cotizacion.descripcionGeneral = dto.descripcionGeneral.trim() || null;
       }
@@ -686,20 +809,21 @@ export class CotizacionesService {
       cotizacion.total = total;
       cotizacion.saldoPendiente = saldoPendiente;
       cotizacion.estado = nuevoEstado;
-      cotizacion.modifiedBy = usuarioId;
+      cotizacion.modifiedBy = actorUserId;
       await manager.save(CotizacionEntity, cotizacion);
 
-      // Actualizar o crear tabla satélite `cotizacion_metadatos`
       let meta = await manager.findOne(CotizacionMetadatosEntity, {
         where: { cotizacionId, isActive: 1 },
       });
       if (!meta) {
         meta = manager.create(CotizacionMetadatosEntity, {
+          negocioId: tenant.negocioId,
           cotizacionId,
-          createdBy: usuarioId,
+          createdBy: actorUserId,
           isActive: 1,
         });
       }
+      meta.negocioId = tenant.negocioId;
       if (dto.clienteCodigo !== undefined)
         meta.clienteCodigo = dto.clienteCodigo.trim() || null;
       if (dto.clienteCompania !== undefined)
@@ -710,87 +834,103 @@ export class CotizacionesService {
         meta.clienteCiudad = dto.clienteCiudad.trim() || null;
       if (dto.clienteCorreo !== undefined)
         meta.clienteCorreo = dto.clienteCorreo.trim() || null;
-      if (dto.vendedor !== undefined) meta.vendedor = dto.vendedor.trim() || null;
+      if (dto.vendedor !== undefined)
+        meta.vendedor = dto.vendedor.trim() || null;
       if (dto.ordenCompra !== undefined)
         meta.ordenCompra = dto.ordenCompra.trim() || null;
       if (dto.medioEnvio !== undefined)
         meta.medioEnvio = dto.medioEnvio.trim() || null;
-      if (dto.terminos !== undefined) meta.terminos = dto.terminos.trim() || null;
+      if (dto.terminos !== undefined)
+        meta.terminos = dto.terminos.trim() || null;
       if (dto.notaLegal !== undefined)
         meta.notaLegal = dto.notaLegal.trim() || null;
       if (dto.datosExtra !== undefined) {
         meta.datosExtra = serializeJsonRecord(dto.datosExtra);
       }
-      meta.modifiedBy = usuarioId;
+      meta.modifiedBy = actorUserId;
       await manager.save(CotizacionMetadatosEntity, meta);
 
-      // Reemplazar líneas con borrado lógico de las anteriores
       await manager.update(
         CotizacionItemEntity,
         { cotizacionId, isActive: 1 },
-        { isActive: 0, modifiedBy: usuarioId },
+        { isActive: 0, modifiedBy: actorUserId },
       );
 
       const itemEntities = items.map((item, idx) =>
         manager.create(CotizacionItemEntity, {
+          negocioId: tenant.negocioId,
           cotizacionId,
           orden: idx + 1,
           ...item,
-          createdBy: usuarioId,
-          modifiedBy: usuarioId,
+          createdBy: actorUserId,
+          modifiedBy: actorUserId,
           isActive: 1,
         }),
       );
       await manager.save(CotizacionItemEntity, itemEntities);
     });
 
-    return this.obtenerDetalle(usuarioId, cotizacionId);
+    return this.obtenerDetalle(tenant, actorUserId, cotizacionId);
   }
 
   async actualizarEstado(
-    usuarioId: number,
+    tenant: AuthTenant,
+    actorUserId: number,
     cotizacionId: number,
     dto: UpdateEstadoCotizacionDto,
   ) {
     const repo = this.db.getRepository(CotizacionEntity);
     const cotizacion = await repo.findOne({
-      where: { id: cotizacionId, usuarioId, isActive: 1 },
+      where: { id: cotizacionId, negocioId: tenant.negocioId, isActive: 1 },
     });
-    if (!cotizacion) {
-      throw new NotFoundException('Cotización no encontrada.');
-    }
+    this.assertCanAccessQuote(tenant, actorUserId, cotizacion);
 
-    if (cotizacion.estado === 'PAGADA' && Number(cotizacion.saldoPendiente ?? 0) === 0) {
+    if (
+      cotizacion.estado === 'PAGADA' &&
+      Number(cotizacion.saldoPendiente ?? 0) === 0
+    ) {
       throw new BadRequestException(
         'Esta cotización ya fue pagada en su totalidad. Si hubo un error en un pago, anula el abono primero.',
       );
     }
 
-    if (dto.estado === 'RECHAZADA' && Number(cotizacion.totalAbonado ?? 0) > 0) {
+    if (
+      dto.estado === 'RECHAZADA' &&
+      Number(cotizacion.totalAbonado ?? 0) > 0
+    ) {
       throw new BadRequestException(
         'No puedes marcar como rechazada una cotización que ya tiene abonos activos.',
       );
     }
 
+    if (
+      dto.estado === 'APROBADA' &&
+      (cotizacion.estado === 'PENDIENTE' || cotizacion.estado === 'RECHAZADA') &&
+      isCotizacionVencida(cotizacion.fechaEmision, cotizacion.validezDias)
+    ) {
+      throw new BadRequestException(
+        'Esta cotización ya superó sus días de validez y no puede aprobarse. Edita la fecha o validez para reactivarla.',
+      );
+    }
+
     cotizacion.estado = dto.estado;
-    cotizacion.modifiedBy = usuarioId;
+    cotizacion.modifiedBy = actorUserId;
     await repo.save(cotizacion);
 
-    return this.obtenerDetalle(usuarioId, cotizacionId);
+    return this.obtenerDetalle(tenant, actorUserId, cotizacionId);
   }
 
   async registrarAbono(
-    usuarioId: number,
+    tenant: AuthTenant,
+    actorUserId: number,
     cotizacionId: number,
     dto: CreateAbonoDto,
   ) {
     await this.db.transaction(async (manager) => {
       const cotizacion = await manager.findOne(CotizacionEntity, {
-        where: { id: cotizacionId, usuarioId, isActive: 1 },
+        where: { id: cotizacionId, negocioId: tenant.negocioId, isActive: 1 },
       });
-      if (!cotizacion) {
-        throw new NotFoundException('Cotización no encontrada.');
-      }
+      this.assertCanAccessQuote(tenant, actorUserId, cotizacion);
 
       if (cotizacion.estado === 'RECHAZADA') {
         throw new BadRequestException(
@@ -823,32 +963,36 @@ export class CotizacionesService {
       await manager.save(
         AbonoEntity,
         manager.create(AbonoEntity, {
+          negocioId: tenant.negocioId,
           cotizacionId,
           monto,
           metodoPago: dto.metodoPago,
           fechaPago: dto.fechaPago || todayIsoDate(),
           referencia: dto.referencia?.trim() || null,
           nota: dto.nota?.trim() || null,
-          createdBy: usuarioId,
-          modifiedBy: usuarioId,
+          createdBy: actorUserId,
+          modifiedBy: actorUserId,
           isActive: 1,
         }),
       );
 
-      await this.recalcularTotales(manager, cotizacion, usuarioId);
+      await this.recalcularTotales(manager, cotizacion, actorUserId);
     });
 
-    return this.obtenerDetalle(usuarioId, cotizacionId);
+    return this.obtenerDetalle(tenant, actorUserId, cotizacionId);
   }
 
-  async anularAbono(usuarioId: number, cotizacionId: number, abonoId: number) {
+  async anularAbono(
+    tenant: AuthTenant,
+    actorUserId: number,
+    cotizacionId: number,
+    abonoId: number,
+  ) {
     await this.db.transaction(async (manager) => {
       const cotizacion = await manager.findOne(CotizacionEntity, {
-        where: { id: cotizacionId, usuarioId, isActive: 1 },
+        where: { id: cotizacionId, negocioId: tenant.negocioId, isActive: 1 },
       });
-      if (!cotizacion) {
-        throw new NotFoundException('Cotización no encontrada.');
-      }
+      this.assertCanAccessQuote(tenant, actorUserId, cotizacion);
 
       const abono = await manager.findOne(AbonoEntity, {
         where: { id: abonoId, cotizacionId, isActive: 1 },
@@ -858,26 +1002,28 @@ export class CotizacionesService {
       }
 
       abono.isActive = 0;
-      abono.modifiedBy = usuarioId;
+      abono.modifiedBy = actorUserId;
       await manager.save(AbonoEntity, abono);
 
-      await this.recalcularTotales(manager, cotizacion, usuarioId);
+      await this.recalcularTotales(manager, cotizacion, actorUserId);
     });
 
-    return this.obtenerDetalle(usuarioId, cotizacionId);
+    return this.obtenerDetalle(tenant, actorUserId, cotizacionId);
   }
 
-  async eliminar(usuarioId: number, cotizacionId: number) {
+  async eliminar(
+    tenant: AuthTenant,
+    actorUserId: number,
+    cotizacionId: number,
+  ) {
     const repo = this.db.getRepository(CotizacionEntity);
     const cotizacion = await repo.findOne({
-      where: { id: cotizacionId, usuarioId, isActive: 1 },
+      where: { id: cotizacionId, negocioId: tenant.negocioId, isActive: 1 },
     });
-    if (!cotizacion) {
-      throw new NotFoundException('Cotización no encontrada.');
-    }
+    this.assertCanAccessQuote(tenant, actorUserId, cotizacion);
 
     cotizacion.isActive = 0;
-    cotizacion.modifiedBy = usuarioId;
+    cotizacion.modifiedBy = actorUserId;
     await repo.save(cotizacion);
     return { ok: true };
   }
@@ -885,7 +1031,7 @@ export class CotizacionesService {
   private async recalcularTotales(
     manager: EntityManager,
     cotizacion: CotizacionEntity,
-    usuarioId: number,
+    actorUserId: number,
   ) {
     const [sumRow] = await manager.query<Array<{ total: string | number }>>(
       `SELECT COALESCE(SUM(MONTO), 0) AS total
@@ -910,7 +1056,7 @@ export class CotizacionesService {
     cotizacion.totalAbonado = totalAbonado;
     cotizacion.saldoPendiente = saldoPendiente;
     cotizacion.estado = nuevoEstado;
-    cotizacion.modifiedBy = usuarioId;
+    cotizacion.modifiedBy = actorUserId;
     await manager.save(CotizacionEntity, cotizacion);
   }
 
@@ -919,6 +1065,7 @@ export class CotizacionesService {
     cantidadAbonos: number,
     meta: CotizacionMetadatosEntity | null,
     plantilla: PlantillaEntity | null,
+    creadoPorNombre?: string | null,
   ) {
     const consecutivo = Number(cotizacion.consecutivo ?? 0);
     const plantillaCodigo = normalizePdfTemplate(
@@ -927,8 +1074,11 @@ export class CotizacionesService {
 
     return {
       id: Number(cotizacion.id),
+      negocioId: cotizacion.negocioId ? Number(cotizacion.negocioId) : null,
       clienteId: cotizacion.clienteId ? Number(cotizacion.clienteId) : null,
-      plantillaId: cotizacion.plantillaId ? Number(cotizacion.plantillaId) : null,
+      plantillaId: cotizacion.plantillaId
+        ? Number(cotizacion.plantillaId)
+        : null,
       plantillaPdf: plantillaCodigo,
       consecutivo,
       consecutivoLabel: formatConsecutivo(consecutivo),
@@ -964,7 +1114,75 @@ export class CotizacionesService {
       estado: cotizacion.estado ?? 'PENDIENTE',
       datosExtra: parseJsonRecord(meta?.datosExtra),
       cantidadAbonos,
+      creadoPorId: cotizacion.createdBy
+        ? Number(cotizacion.createdBy)
+        : cotizacion.usuarioId
+          ? Number(cotizacion.usuarioId)
+          : null,
+      creadoPorNombre: creadoPorNombre || meta?.vendedor || '',
       dateCreated: cotizacion.dateCreated,
     };
+  }
+
+  async obtenerItemsFrecuentes(tenant: AuthTenant, userId: number) {
+    const isTecnico = tenant.rol === 'TECNICO';
+    const params: unknown[] = [tenant.negocioId];
+    const tecnicoSql = isTecnico
+      ? ' AND (c.CREATED_BY = ? OR (c.CREATED_BY IS NULL AND c.USUARIO_ID = ?))'
+      : '';
+    if (isTecnico) {
+      params.push(userId, userId);
+    }
+
+    const rows = await this.db.query<
+      Array<{
+        descripcion: string;
+        precioUnitario: string | number;
+        catalogoItemId: number | null;
+      }>
+    >(
+      `SELECT ci.DESCRIPCION AS descripcion,
+              ci.PRECIO_UNITARIO AS precioUnitario,
+              ci.CATALOGO_ITEM_ID AS catalogoItemId
+       FROM cotizacion_items ci
+       INNER JOIN cotizaciones c ON c.ID = ci.COTIZACION_ID AND c.IS_ACTIVE = 1
+       WHERE ci.NEGOCIO_ID = ?
+         AND ci.IS_ACTIVE = 1
+         AND TRIM(ci.DESCRIPCION) <> ''${tecnicoSql}
+       ORDER BY ci.ID DESC
+       LIMIT 300`,
+      params,
+    );
+
+    const unique = new Map<
+      string,
+      {
+        descripcion: string;
+        precioUnitario: number;
+        catalogoItemId: number | null;
+        veces: number;
+      }
+    >();
+
+    for (const row of rows) {
+      const desc = String(row.descripcion || '').trim();
+      if (!desc) continue;
+      const key = desc.toLowerCase();
+      const existing = unique.get(key);
+      if (existing) {
+        existing.veces += 1;
+      } else {
+        unique.set(key, {
+          descripcion: desc,
+          precioUnitario: roundMoney(Number(row.precioUnitario ?? 0)),
+          catalogoItemId: row.catalogoItemId ? Number(row.catalogoItemId) : null,
+          veces: 1,
+        });
+      }
+    }
+
+    return Array.from(unique.values())
+      .sort((a, b) => b.veces - a.veces)
+      .slice(0, 40);
   }
 }

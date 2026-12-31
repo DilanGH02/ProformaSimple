@@ -8,6 +8,9 @@ export class PlantillaEntity {
   @Column({ name: 'USUARIO_ID', type: 'bigint', nullable: true })
   usuarioId: number | null;
 
+  @Column({ name: 'NEGOCIO_ID', type: 'bigint', nullable: true })
+  negocioId: number | null;
+
   @Column({ name: 'CODIGO', type: 'varchar', length: 40, nullable: true })
   codigo: string | null;
 

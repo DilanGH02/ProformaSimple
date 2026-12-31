@@ -6,7 +6,7 @@ export default function Pagination({
   totalItems,
   onPageChange,
   onPageSizeChange,
-  pageSizeOptions = [10, 20, 50],
+  pageSizeOptions = [5, 10, 15, 20, 25, 50, 100],
 }) {
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
   const safePage = Math.min(Math.max(1, page), totalPages)

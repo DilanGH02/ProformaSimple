@@ -5,6 +5,9 @@ export class SuscripcionEntity {
   @PrimaryGeneratedColumn({ name: 'ID', type: 'bigint' })
   id: number;
 
+  @Column({ name: 'NEGOCIO_ID', type: 'bigint', nullable: true })
+  negocioId: number | null;
+
   @Column({ name: 'USUARIO_ID', type: 'bigint', nullable: true })
   usuarioId: number | null;
 
@@ -13,6 +16,9 @@ export class SuscripcionEntity {
 
   @Column({ name: 'LIMITE_DOCUMENTOS_MES', type: 'int', nullable: true })
   limiteDocumentosMes: number | null;
+
+  @Column({ name: 'LIMITE_MIEMBROS', type: 'int', nullable: true })
+  limiteMiembros: number | null;
 
   @Column({ name: 'FECHA_INICIO', type: 'date', nullable: true })
   fechaInicio: string | null;

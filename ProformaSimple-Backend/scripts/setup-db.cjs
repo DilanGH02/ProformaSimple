@@ -164,6 +164,22 @@ async function migrateSchemaColumns(connection) {
     ['cotizaciones', 'OTROS_MONTO', "DECIMAL(14,2) NULL COMMENT 'Cargos adicionales opcionales (flete, envío, recargos)'"],
     ['cotizacion_items', 'CANTIDAD', 'DECIMAL(12,3) NULL'],
     ['cotizacion_items', 'PRECIO_UNITARIO', 'DECIMAL(14,2) NULL'],
+    ['usuarios', 'NOMBRE', 'VARCHAR(120) NULL'],
+    ['usuarios', 'ULTIMO_NEGOCIO_ID', 'BIGINT NULL'],
+    ['plantillas', 'NEGOCIO_ID', 'BIGINT NULL'],
+    ['negocios', 'MODULO_CATALOGO', 'TINYINT(1) DEFAULT 1'],
+    ['negocios', 'MODULO_EQUIPOS_QR', 'TINYINT(1) DEFAULT 1'],
+    ['negocios', 'SIGUIENTE_EQUIPO_SEQ', 'INT DEFAULT 1'],
+    ['clientes', 'NEGOCIO_ID', 'BIGINT NULL'],
+    ['cotizaciones', 'NEGOCIO_ID', 'BIGINT NULL'],
+    ['cotizacion_metadatos', 'NEGOCIO_ID', 'BIGINT NULL'],
+    ['cotizacion_items', 'NEGOCIO_ID', 'BIGINT NULL'],
+    ['cotizacion_items', 'CATALOGO_ITEM_ID', 'BIGINT NULL'],
+    ['cotizacion_items', 'EQUIPO_ID', 'BIGINT NULL'],
+    ['cotizacion_items', 'UNIDAD', 'VARCHAR(30) NULL'],
+    ['abonos', 'NEGOCIO_ID', 'BIGINT NULL'],
+    ['suscripciones', 'NEGOCIO_ID', 'BIGINT NULL'],
+    ['suscripciones', 'LIMITE_MIEMBROS', 'INT NULL'],
   ];
 
   for (const [table, column, definition] of columns) {

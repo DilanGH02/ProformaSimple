@@ -1,10 +1,12 @@
 import { CheckCircle2, Clock, Plus, Receipt, Trash2, Wallet, XCircle } from 'lucide-react'
-import { formatDateShort, formatMoney } from '../../utils/formatters.js'
+import { formatDateShort, formatMoney, isCotizacionVencida } from '../../utils/formatters.js'
 
 export default function DetalleAbonosPanel({
   cotizacion,
   esSaldoActivo,
   puedeAbonar,
+  canChangeEstado = true,
+  canVoidAbono = true,
   simbolo,
   moneda,
   busy,
@@ -13,6 +15,10 @@ export default function DetalleAbonosPanel({
   onDownloadAbono,
   onAnularAbono,
 }) {
+  const vencida =
+    (cotizacion.estado === 'PENDIENTE' || cotizacion.estado === 'RECHAZADA') &&
+    isCotizacionVencida(cotizacion.fechaEmision, cotizacion.validezDias)
+
   return (
     <section className="lg:col-span-7 profab-card min-w-0 p-4 sm:p-5 space-y-4">
       {!esSaldoActivo ? (
@@ -23,49 +29,57 @@ export default function DetalleAbonosPanel({
               <span>
                 {cotizacion.estado === 'RECHAZADA'
                   ? 'Cotización rechazada'
-                  : 'Aprobación del cliente'}
+                  : vencida
+                    ? 'Cotización vencida'
+                    : 'Aprobación del cliente'}
               </span>
             </h2>
             <p className="text-xs text-[var(--salcot-text-muted)] mt-1 leading-relaxed">
-              {cotizacion.estado === 'RECHAZADA'
-                ? 'Esta cotización fue marcada como rechazada y no genera saldo por cobrar. Puedes volver a aprobarla si el cliente retoma el trabajo.'
-                : 'Mientras esté pendiente no crea saldo por cobrar. Cuando el cliente acepte, apruébala aquí para empezar a registrar abonos.'}
+              {vencida
+                ? `Esta cotización superó sus ${cotizacion.validezDias} días de validez y ya no puede aprobarse. Edita la fecha o validez si deseas reactivarla.`
+                : cotizacion.estado === 'RECHAZADA'
+                  ? 'Esta cotización fue marcada como rechazada y no genera saldo por cobrar. Puedes volver a aprobarla si el cliente retoma el trabajo.'
+                  : 'Mientras esté pendiente no crea saldo por cobrar. Cuando el cliente acepte, apruébala aquí para empezar a registrar abonos.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onEstadoChange('APROBADA')}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl profab-btn-primary text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              Aprobar y activar saldo
-            </button>
+          {canChangeEstado && (
+            <div className="flex flex-wrap gap-2">
+              {!vencida && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onEstadoChange('APROBADA')}
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl profab-btn-primary text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Aprobar y activar saldo
+                </button>
+              )}
 
-            {cotizacion.estado !== 'RECHAZADA' ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onEstadoChange('RECHAZADA')}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl salcot-btn-secondary text-xs font-bold text-[var(--salcot-text-2)] hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer disabled:opacity-50 transition"
-              >
-                <XCircle className="w-4 h-4" />
-                Marcar rechazada
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onEstadoChange('PENDIENTE')}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl salcot-btn-secondary text-xs font-bold cursor-pointer disabled:opacity-50"
-              >
-                <Clock className="w-4 h-4" />
-                Volver a pendiente
-              </button>
-            )}
-          </div>
+              {cotizacion.estado !== 'RECHAZADA' ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onEstadoChange('RECHAZADA')}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl salcot-btn-secondary text-xs font-bold text-[var(--salcot-text-2)] hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer disabled:opacity-50 transition"
+                >
+                  <XCircle className="w-4 h-4" />
+                  Marcar rechazada
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onEstadoChange('PENDIENTE')}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl salcot-btn-secondary text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  <Clock className="w-4 h-4" />
+                  Volver a pendiente
+                </button>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <>
@@ -148,23 +162,25 @@ export default function DetalleAbonosPanel({
                       <Receipt className="w-3.5 h-3.5 text-[var(--salcot-text-2)]" />
                       Recibo
                     </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onAnularAbono(abono.id)}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--salcot-text-muted)] hover:text-rose-500 hover:bg-[var(--salcot-surface-2)] transition cursor-pointer"
-                      title="Anular abono"
-                      aria-label="Anular abono"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canVoidAbono && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onAnularAbono(abono.id)}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--salcot-text-muted)] hover:text-rose-500 hover:bg-[var(--salcot-surface-2)] transition cursor-pointer"
+                        title="Anular abono"
+                        aria-label="Anular abono"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {cotizacion.estado === 'APROBADA' && cotizacion.abonos.length === 0 && (
+          {canChangeEstado && cotizacion.estado === 'APROBADA' && cotizacion.abonos.length === 0 && (
             <div className="pt-3.5 border-t border-[var(--salcot-border)] flex flex-wrap items-center justify-between gap-2.5">
               <span className="text-xs font-bold text-[var(--salcot-text-muted)]">
                 Cambiar estado:

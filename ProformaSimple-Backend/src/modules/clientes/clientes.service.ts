@@ -7,11 +7,11 @@ import { ClienteEntity } from './entity/cliente.entity';
 export class ClientesService {
   constructor(@Inject('DATABASE') private readonly db: DataSource) {}
 
-  async listar(usuarioId: number, q?: string) {
+  async listar(negocioId: number, q?: string) {
     const query = this.db
       .getRepository(ClienteEntity)
       .createQueryBuilder('c')
-      .where('c.usuarioId = :usuarioId', { usuarioId })
+      .where('c.negocioId = :negocioId', { negocioId })
       .andWhere('c.isActive = 1');
 
     if (q?.trim()) {
@@ -28,10 +28,11 @@ export class ClientesService {
     return rows.map((row) => this.serialize(row));
   }
 
-  async crear(usuarioId: number, dto: CreateClienteDto) {
+  async crear(negocioId: number, actorUserId: number, dto: CreateClienteDto) {
     const repo = this.db.getRepository(ClienteEntity);
     const cliente = repo.create({
-      usuarioId,
+      negocioId,
+      usuarioId: actorUserId,
       nombre: dto.nombre.trim(),
       codigoCliente: dto.codigoCliente?.trim() || null,
       compania: dto.compania?.trim() || null,
@@ -39,18 +40,23 @@ export class ClientesService {
       ciudad: dto.ciudad?.trim() || null,
       correo: dto.correo?.trim() || null,
       telefonoWhatsapp: dto.telefonoWhatsapp?.trim() || null,
-      createdBy: usuarioId,
-      modifiedBy: usuarioId,
+      createdBy: actorUserId,
+      modifiedBy: actorUserId,
       isActive: 1,
     });
     const saved = await repo.save(cliente);
     return this.serialize(saved);
   }
 
-  async actualizar(usuarioId: number, id: number, dto: UpdateClienteDto) {
+  async actualizar(
+    negocioId: number,
+    actorUserId: number,
+    id: number,
+    dto: UpdateClienteDto,
+  ) {
     const repo = this.db.getRepository(ClienteEntity);
     const cliente = await repo.findOne({
-      where: { id, usuarioId, isActive: 1 },
+      where: { id, negocioId, isActive: 1 },
     });
     if (!cliente) {
       throw new NotFoundException('Cliente no encontrado.');
@@ -59,28 +65,30 @@ export class ClientesService {
     if (dto.nombre !== undefined) cliente.nombre = dto.nombre.trim();
     if (dto.codigoCliente !== undefined)
       cliente.codigoCliente = dto.codigoCliente.trim() || null;
-    if (dto.compania !== undefined) cliente.compania = dto.compania.trim() || null;
-    if (dto.direccion !== undefined) cliente.direccion = dto.direccion.trim() || null;
+    if (dto.compania !== undefined)
+      cliente.compania = dto.compania.trim() || null;
+    if (dto.direccion !== undefined)
+      cliente.direccion = dto.direccion.trim() || null;
     if (dto.ciudad !== undefined) cliente.ciudad = dto.ciudad.trim() || null;
     if (dto.correo !== undefined) cliente.correo = dto.correo.trim() || null;
     if (dto.telefonoWhatsapp !== undefined)
       cliente.telefonoWhatsapp = dto.telefonoWhatsapp.trim() || null;
-    cliente.modifiedBy = usuarioId;
+    cliente.modifiedBy = actorUserId;
 
     const saved = await repo.save(cliente);
     return this.serialize(saved);
   }
 
-  async eliminar(usuarioId: number, id: number) {
+  async eliminar(negocioId: number, actorUserId: number, id: number) {
     const repo = this.db.getRepository(ClienteEntity);
     const cliente = await repo.findOne({
-      where: { id, usuarioId, isActive: 1 },
+      where: { id, negocioId, isActive: 1 },
     });
     if (!cliente) {
       throw new NotFoundException('Cliente no encontrado.');
     }
     cliente.isActive = 0;
-    cliente.modifiedBy = usuarioId;
+    cliente.modifiedBy = actorUserId;
     await repo.save(cliente);
     return { ok: true };
   }

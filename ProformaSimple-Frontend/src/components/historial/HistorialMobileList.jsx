@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, Pencil, Trash2 } from 'lucide-react'
-import { formatDateShort, formatMoney } from '../../utils/formatters.js'
+import { Check, Pencil, Trash2, User } from 'lucide-react'
+import { formatDateShort, formatMoney, isCotizacionVencida } from '../../utils/formatters.js'
 import StatusBadge from '../StatusBadge.jsx'
 
 export default function HistorialMobileList({
@@ -8,6 +8,8 @@ export default function HistorialMobileList({
   simbolo,
   moneda,
   busyId,
+  showCreator = false,
+  canEdit = true,
   onQuickApprove,
   onDelete,
 }) {
@@ -17,6 +19,8 @@ export default function HistorialMobileList({
     <div className="grid gap-2.5 md:hidden">
       {items.map((cot) => {
         const esSaldoReal = cot.estado === 'APROBADA' || cot.estado === 'PAGADA'
+        const vencida =
+          cot.estado === 'PENDIENTE' && isCotizacionVencida(cot.fechaEmision, cot.validezDias)
         const pct =
           esSaldoReal && cot.total > 0
             ? Math.min(100, Math.round((cot.totalAbonado / cot.total) * 100))
@@ -35,6 +39,12 @@ export default function HistorialMobileList({
                     {cot.consecutivoLabel}
                   </span>
                   <StatusBadge estado={cot.estado} />
+                  {showCreator && cot.creadoPorNombre && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--salcot-surface-2)] text-[10px] font-bold text-[var(--salcot-text-muted)]">
+                      <User className="w-2.5 h-2.5" />
+                      {cot.creadoPorNombre}
+                    </span>
+                  )}
                 </div>
                 <h3 className="text-base font-extrabold text-[var(--salcot-text)] truncate mt-1.5">
                   {cot.clienteNombre}
@@ -47,27 +57,29 @@ export default function HistorialMobileList({
                 </p>
               </div>
 
-              <div
-                className="flex items-center gap-1 shrink-0"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Link
-                  to={`/cotizaciones/${cot.id}/editar`}
-                  aria-label={`Editar ${cot.consecutivoLabel}`}
-                  className="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--salcot-surface-2)] text-[var(--salcot-text-2)] hover:text-[var(--salcot-text)]"
+              {canEdit && (
+                <div
+                  className="flex items-center gap-1 shrink-0"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <Pencil className="w-3.5 h-3.5" />
-                </Link>
-                <button
-                  type="button"
-                  disabled={busyId === cot.id}
-                  onClick={(e) => onDelete(e, cot)}
-                  aria-label={`Eliminar ${cot.consecutivoLabel}`}
-                  className="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--salcot-surface-2)] text-[var(--salcot-text-muted)] hover:text-rose-500 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
+                  <Link
+                    to={`/cotizaciones/${cot.id}/editar`}
+                    aria-label={`Editar ${cot.consecutivoLabel}`}
+                    className="p-1.5 rounded-lg flex items-center justify-center text-[var(--salcot-text-muted)] hover:text-[var(--salcot-text)] transition"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={busyId === cot.id}
+                    onClick={(e) => onDelete(e, cot)}
+                    aria-label={`Eliminar ${cot.consecutivoLabel}`}
+                    className="p-1.5 rounded-lg flex items-center justify-center text-[var(--salcot-text-muted)] hover:text-rose-500 transition cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
 
             {esSaldoReal ? (
@@ -136,7 +148,7 @@ export default function HistorialMobileList({
                     {formatMoney(cot.total, simbolo, moneda)}
                   </p>
                 </div>
-                {cot.estado === 'PENDIENTE' && (
+                {canEdit && cot.estado === 'PENDIENTE' && !vencida && (
                   <button
                     type="button"
                     disabled={busyId === cot.id}
@@ -146,6 +158,11 @@ export default function HistorialMobileList({
                     <Check className="w-3.5 h-3.5" />
                     Aprobar saldo
                   </button>
+                )}
+                {vencida && (
+                  <span className="text-[11px] font-bold text-rose-500">
+                    Validez expirada
+                  </span>
                 )}
               </div>
             )}

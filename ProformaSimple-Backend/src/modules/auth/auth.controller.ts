@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -19,8 +20,15 @@ import {
   LoginDto,
   RegisterDto,
   ResetPasswordDto,
+  UpdateProfileDto,
 } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+
+function extractHeaderNegocioId(req: AuthRequest): number | null {
+  const raw = req.headers['x-negocio-id'];
+  const val = Array.isArray(raw) ? raw[0] : raw;
+  return val && /^\d+$/.test(String(val).trim()) ? Number(String(val).trim()) : null;
+}
 
 @Controller('auth')
 export class AuthController {
@@ -46,7 +54,13 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   me(@Req() req: AuthRequest) {
-    return this.auth.getSession(req.user.id);
+    return this.auth.getSession(req.user.id, extractHeaderNegocioId(req));
+  }
+
+  @Patch('profile')
+  @UseGuards(JwtAuthGuard)
+  updateProfile(@Req() req: AuthRequest, @Body() dto: UpdateProfileDto) {
+    return this.auth.updateProfile(req.user.id, dto, extractHeaderNegocioId(req));
   }
 
   @Post('logout')

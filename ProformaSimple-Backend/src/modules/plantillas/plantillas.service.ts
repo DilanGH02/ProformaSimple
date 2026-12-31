@@ -42,16 +42,26 @@ export class PlantillasService {
     private readonly suscripciones: SuscripcionesService,
   ) {}
 
-  async listarDisponibles(usuarioId: number): Promise<PlantillaView[]> {
-    const estadoPlan = await this.suscripciones.obtenerEstado(usuarioId);
+  async listarDisponibles(
+    negocioId: number,
+    usuarioId: number,
+  ): Promise<PlantillaView[]> {
+    const estadoPlan = await this.suscripciones.obtenerEstado(
+      negocioId,
+      usuarioId,
+    );
     const esPro = estadoPlan.plan === 'PRO';
 
     const rows = await this.db
       .getRepository(PlantillaEntity)
       .createQueryBuilder('p')
       .where('p.isActive = 1')
-      .andWhere('(p.usuarioId IS NULL OR p.usuarioId = :usuarioId)', { usuarioId })
-      .orderBy('p.usuarioId', 'DESC') // Plantillas privadas a medida primero
+      .andWhere(
+        '((p.negocioId IS NULL AND p.usuarioId IS NULL) OR p.negocioId = :negocioId OR p.usuarioId = :usuarioId)',
+        { negocioId, usuarioId },
+      )
+      .orderBy('p.negocioId', 'DESC')
+      .addOrderBy('p.usuarioId', 'DESC')
       .addOrderBy('p.orden', 'ASC')
       .addOrderBy('p.id', 'ASC')
       .getMany();
@@ -67,6 +77,7 @@ export class PlantillasService {
   }
 
   async obtenerPorCodigo(
+    negocioId: number,
     usuarioId: number,
     codigo?: string | null,
   ): Promise<PlantillaEntity | null> {
@@ -77,8 +88,12 @@ export class PlantillasService {
       .createQueryBuilder('p')
       .where('p.isActive = 1')
       .andWhere('p.codigo = :codigo', { codigo: clean })
-      .andWhere('(p.usuarioId IS NULL OR p.usuarioId = :usuarioId)', { usuarioId })
-      .orderBy('p.usuarioId', 'DESC')
+      .andWhere(
+        '((p.negocioId IS NULL AND p.usuarioId IS NULL) OR p.negocioId = :negocioId OR p.usuarioId = :usuarioId)',
+        { negocioId, usuarioId },
+      )
+      .orderBy('p.negocioId', 'DESC')
+      .addOrderBy('p.usuarioId', 'DESC')
       .getOne();
   }
 
@@ -89,10 +104,14 @@ export class PlantillasService {
       order: { id: 'ASC' },
     });
     if (byCode) return byCode;
-    return repo.findOne({ where: { isActive: 1 }, order: { orden: 'ASC', id: 'ASC' } });
+    return repo.findOne({
+      where: { isActive: 1 },
+      order: { orden: 'ASC', id: 'ASC' },
+    });
   }
 
-  async resolverParaUsuario(
+  async resolverParaNegocio(
+    negocioId: number,
     usuarioId: number,
     ref: { plantillaId?: number | null; codigo?: string | null },
     validarPlan = false,
@@ -105,12 +124,15 @@ export class PlantillasService {
         .createQueryBuilder('p')
         .where('p.id = :id', { id: ref.plantillaId })
         .andWhere('p.isActive = 1')
-        .andWhere('(p.usuarioId IS NULL OR p.usuarioId = :usuarioId)', { usuarioId })
+        .andWhere(
+          '((p.negocioId IS NULL AND p.usuarioId IS NULL) OR p.negocioId = :negocioId OR p.usuarioId = :usuarioId)',
+          { negocioId, usuarioId },
+        )
         .getOne();
     }
 
     if (!found && ref.codigo) {
-      found = await this.obtenerPorCodigo(usuarioId, ref.codigo);
+      found = await this.obtenerPorCodigo(negocioId, usuarioId, ref.codigo);
     }
 
     if (!found) {
@@ -118,7 +140,10 @@ export class PlantillasService {
     }
 
     if (validarPlan && found && found.tier === 'PRO') {
-      const estadoPlan = await this.suscripciones.obtenerEstado(usuarioId);
+      const estadoPlan = await this.suscripciones.obtenerEstado(
+        negocioId,
+        usuarioId,
+      );
       if (estadoPlan.plan !== 'PRO') {
         throw new ForbiddenException(
           `La plantilla "${found.nombre || found.codigo}" es exclusiva del Plan Pro.`,
@@ -136,7 +161,9 @@ export class PlantillasService {
   }
 
   async obtenerMapaPorIds(ids: number[]): Promise<Map<number, PlantillaEntity>> {
-    const unique = [...new Set(ids.filter((id) => Number.isFinite(id) && id > 0))];
+    const unique = [
+      ...new Set(ids.filter((id) => Number.isFinite(id) && id > 0)),
+    ];
     if (unique.length === 0) return new Map();
 
     const rows = await this.db
@@ -161,7 +188,9 @@ export class PlantillasService {
       etiquetas: parseTags(row.etiquetas),
       configDefecto: parseJsonRecord(row.configDefecto),
       orden: Number(row.orden ?? 1),
-      esPrivada: row.usuarioId !== null && row.usuarioId !== undefined,
+      esPrivada:
+        (row.negocioId !== null && row.negocioId !== undefined) ||
+        (row.usuarioId !== null && row.usuarioId !== undefined),
       disponible: tier !== 'PRO' || esPro,
     };
   }

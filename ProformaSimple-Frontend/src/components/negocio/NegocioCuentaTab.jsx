@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Smartphone,
   Trash2,
+  User,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth.js'
 import { getNativeAppVersion } from '../../services/nativeBridge.js'
@@ -20,9 +21,12 @@ import { authApi } from '../../services/profabApi.js'
 const MIN_PASSWORD_LENGTH = 8
 
 export default function NegocioCuentaTab({ onToast }) {
-  const { usuario, deleteAccount, refreshSession } = useAuth()
+  const { usuario, rol, deleteAccount, refreshSession, updateProfile } = useAuth()
   const navigate = useNavigate()
   const tieneContrasena = usuario?.tieneContrasena !== false
+
+  const [nombrePerfil, setNombrePerfil] = useState(() => usuario?.nombre || '')
+  const [savingProfile, setSavingProfile] = useState(false)
 
   const [appVersion, setAppVersion] = useState('1.0.0')
   const [contrasenaActual, setContrasenaActual] = useState('')
@@ -124,6 +128,46 @@ export default function NegocioCuentaTab({ onToast }) {
         </div>
 
         <div className="salcot-group">
+          <div className="salcot-group-row">
+            <div className="salcot-cell">
+              <span className="salcot-cell-label">
+                <User className="w-3 h-3" />
+                Tu nombre en el equipo
+              </span>
+              <div className="flex items-center gap-2 mt-0.5">
+                <input
+                  type="text"
+                  value={nombrePerfil}
+                  onChange={(e) => setNombrePerfil(e.target.value)}
+                  placeholder="Ej. Carlos Méndez"
+                  className="salcot-cell-input flex-1"
+                />
+                {nombrePerfil.trim() && nombrePerfil.trim() !== (usuario?.nombre || '') && (
+                  <button
+                    type="button"
+                    disabled={savingProfile}
+                    onClick={async () => {
+                      setSavingProfile(true)
+                      try {
+                        await updateProfile({ nombre: nombrePerfil.trim() })
+                        onToast?.({ type: 'success', message: 'Nombre actualizado.' })
+                      } catch (err) {
+                        onToast?.({
+                          type: 'error',
+                          message: err.message || 'No se pudo guardar el nombre.',
+                        })
+                      } finally {
+                        setSavingProfile(false)
+                      }
+                    }}
+                    className="px-3 py-1 rounded-lg profab-btn-primary text-white text-xs font-extrabold cursor-pointer shrink-0 disabled:opacity-60"
+                  >
+                    {savingProfile ? '...' : 'Guardar'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
           <div className="salcot-group-row">
             <div className="salcot-cell">
               <span className="salcot-cell-label">
@@ -302,9 +346,9 @@ export default function NegocioCuentaTab({ onToast }) {
         </div>
 
         <p className="text-xs sm:text-sm text-[var(--salcot-text-muted)] leading-relaxed">
-          Esta acción desactiva tu cuenta de forma definitiva, anonimiza tu correo de acceso y
-          elimina la información de tu negocio, clientes, cotizaciones y abonos. No se puede
-          deshacer.
+          {rol === 'DUENO'
+            ? 'Esta acción desactiva tu cuenta de forma definitiva, anonimiza tu correo de acceso y elimina la información de los negocios donde eres dueño fundador. No se puede deshacer.'
+            : 'Esta acción desactiva tu cuenta personal de forma definitiva, anonimiza tu correo y te retira del equipo (sin afectar los datos del negocio al que fuiste invitado).'}
         </p>
 
         <button

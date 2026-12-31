@@ -8,6 +8,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
 import { CotizacionesModule } from './modules/cotizaciones/cotizaciones.module';
 import { HealthModule } from './modules/health/health.module';
+import { InventarioModule } from './modules/inventario/inventario.module';
 import { NegociosModule } from './modules/negocios/negocios.module';
 import { PlantillasModule } from './modules/plantillas/plantillas.module';
 import { StorageModule } from './modules/storage/storage.module';
@@ -25,6 +26,7 @@ import { SuscripcionesModule } from './modules/suscripciones/suscripciones.modul
     ClientesModule,
     SuscripcionesModule,
     CotizacionesModule,
+    InventarioModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -20,6 +20,7 @@ import {
   parseJsonRecord,
 } from '../../common/utils/template.util';
 import { Environment } from '../../config/environment';
+import { NegocioMiembroEntity } from '../negocios/entity/negocio-miembro.entity';
 import { NegocioEntity } from '../negocios/entity/negocio.entity';
 import { PlantillaEntity } from '../plantillas/entity/plantilla.entity';
 import { SuscripcionEntity } from '../suscripciones/entity/suscripcion.entity';
@@ -32,9 +33,12 @@ import {
   LoginDto,
   RegisterDto,
   ResetPasswordDto,
+  UpdateProfileDto,
 } from './dto/auth.dto';
 import { RecuperacionContrasenaEntity } from './entity/recuperacion-contrasena.entity';
 import { UsuarioEntity } from './entity/usuario.entity';
+import { normalizeRolNegocio, resolveUserTenant } from './guards/tenant.guard';
+import { redeemInvitationInTransaction } from './invitation.helper';
 
 interface JwtPayload {
   sub: number;
@@ -76,13 +80,17 @@ export class AuthService {
 
     const contrasenaHash = await bcrypt.hash(dto.contrasena, 10);
     const now = new Date();
+    const cleanInvite = dto.codigoInvitacion?.trim() || '';
+    const displayName = dto.nombre?.trim() || correo.split('@')[0];
 
-    const createdUser = await this.db.transaction(async (manager) => {
+    const result = await this.db.transaction(async (manager) => {
       const usuario = manager.create(UsuarioEntity, {
         correo,
+        nombre: displayName,
         contrasenaHash,
         googleId: null,
-        onboardingCompleto: 0,
+        onboardingCompleto: cleanInvite ? 1 : 0,
+        ultimoNegocioId: null,
         ultimoAcceso: now,
         terminosAceptadosAt: now,
         terminosVersion: dto.terminosVersion?.trim() || CURRENT_TERMS_VERSION,
@@ -97,39 +105,79 @@ export class AuthService {
         modifiedBy: userId,
       });
 
+      // Si viene con código/enlace de invitación, se une directo al negocio que lo invitó
+      if (cleanInvite) {
+        const joined = await redeemInvitationInTransaction(manager, {
+          userId,
+          userEmail: correo,
+          userNombre: displayName,
+          codigoOrToken: cleanInvite,
+        });
+        return { userId, negocioId: joined.negocioId };
+      }
+
+      // Registro normal de dueño fundador
       const plantillaDefecto = await manager.findOne(PlantillaEntity, {
         where: { codigo: DEFAULT_PDF_TEMPLATE, isActive: 1 },
         order: { id: 'ASC' },
       });
 
-      const negocio = manager.create(NegocioEntity, {
-        usuarioId: userId,
-        plantillaId: plantillaDefecto ? Number(plantillaDefecto.id) : null,
-        nombre: dto.nombreNegocio?.trim() || 'Mi Taller',
-        telefonoWhatsapp: null,
-        pais: 'CR',
-        moneda: 'CRC',
-        simboloMoneda: '₡',
-        terminoDocumento: 'PROFORMA',
-        impuestoNombre: 'IVA',
-        impuestoPorcentaje: 13,
-        aplicaImpuestoDefecto: 0,
-        datosPago: null,
-        logoUrl: null,
-        garantiaDefecto:
-          'Garantía de 90 días en mano de obra. Documento válido según vigencia indicada.',
-        validezDiasDefecto: 15,
-        siguienteConsecutivo: 1,
-        createdBy: userId,
-        modifiedBy: userId,
-        isActive: 1,
+      const negocio = await manager.save(
+        NegocioEntity,
+        manager.create(NegocioEntity, {
+          usuarioId: userId,
+          plantillaId: plantillaDefecto ? Number(plantillaDefecto.id) : null,
+          nombre: dto.nombreNegocio?.trim() || 'Mi Taller',
+          telefonoWhatsapp: null,
+          pais: 'CR',
+          moneda: 'CRC',
+          simboloMoneda: '₡',
+          terminoDocumento: 'PROFORMA',
+          impuestoNombre: 'IVA',
+          impuestoPorcentaje: 13,
+          aplicaImpuestoDefecto: 0,
+          datosPago: null,
+          logoUrl: null,
+          garantiaDefecto:
+            'Garantía de 90 días en mano de obra. Documento válido según vigencia indicada.',
+          validezDiasDefecto: 15,
+          siguienteConsecutivo: 1,
+          moduloCatalogo: 1,
+          moduloEquiposQr: 1,
+          siguienteEquipoSeq: 1,
+          createdBy: userId,
+          modifiedBy: userId,
+          isActive: 1,
+        }),
+      );
+      const negocioId = Number(negocio.id);
+
+      await manager.save(
+        NegocioMiembroEntity,
+        manager.create(NegocioMiembroEntity, {
+          negocioId,
+          usuarioId: userId,
+          rol: 'DUENO',
+          nombreMostrado: displayName,
+          estado: 'ACTIVO',
+          invitadoPor: null,
+          fechaUnion: now,
+          createdBy: userId,
+          modifiedBy: userId,
+          isActive: 1,
+        }),
+      );
+
+      await manager.update(UsuarioEntity, userId, {
+        ultimoNegocioId: negocioId,
       });
-      await manager.save(NegocioEntity, negocio);
 
       const suscripcion = manager.create(SuscripcionEntity, {
+        negocioId,
         usuarioId: userId,
         plan: BETA_FULL_ACCESS_ENABLED ? 'PRO' : 'GRATIS',
         limiteDocumentosMes: BETA_FULL_ACCESS_ENABLED ? null : 5,
+        limiteMiembros: null,
         fechaInicio: todayIsoDate(),
         fechaFin: null,
         estado: 'ACTIVA',
@@ -140,10 +188,10 @@ export class AuthService {
       });
       await manager.save(SuscripcionEntity, suscripcion);
 
-      return { ...savedUser, id: userId };
+      return { userId, negocioId };
     });
 
-    return this.buildSessionResponse(createdUser.id, true);
+    return this.buildSessionResponse(result.userId, true, result.negocioId);
   }
 
   async login(dto: LoginDto) {
@@ -163,12 +211,26 @@ export class AuthService {
     }
 
     const userId = Number(usuario.id);
+    let targetNegocioId: number | null = null;
+
+    if (dto.codigoInvitacion?.trim()) {
+      const joined = await this.db.transaction((manager) =>
+        redeemInvitationInTransaction(manager, {
+          userId,
+          userEmail: correo,
+          userNombre: usuario.nombre,
+          codigoOrToken: dto.codigoInvitacion!.trim(),
+        }),
+      );
+      targetNegocioId = joined.negocioId;
+    }
+
     await userRepo.update(userId, {
       ultimoAcceso: new Date(),
       modifiedBy: userId,
     });
 
-    return this.buildSessionResponse(userId, true);
+    return this.buildSessionResponse(userId, true, targetNegocioId);
   }
 
   async loginWithGoogle(dto: GoogleLoginDto) {
@@ -209,6 +271,8 @@ export class AuthService {
       );
     }
 
+    const googleName = payload?.name?.trim() || correo.split('@')[0];
+    const cleanInvite = dto.codigoInvitacion?.trim() || '';
     const userRepo = this.db.getRepository(UsuarioEntity);
     const now = new Date();
 
@@ -224,21 +288,38 @@ export class AuthService {
 
     if (usuario) {
       const userId = Number(usuario.id);
+      let targetNegocioId: number | null = null;
+
+      if (cleanInvite) {
+        const joined = await this.db.transaction((manager) =>
+          redeemInvitationInTransaction(manager, {
+            userId,
+            userEmail: correo,
+            userNombre: usuario!.nombre || googleName,
+            codigoOrToken: cleanInvite,
+          }),
+        );
+        targetNegocioId = joined.negocioId;
+      }
+
       await userRepo.update(userId, {
         googleId: usuario.googleId || googleId,
+        nombre: usuario.nombre || googleName,
         ultimoAcceso: now,
         modifiedBy: userId,
       });
-      return this.buildSessionResponse(userId, true);
+      return this.buildSessionResponse(userId, true, targetNegocioId);
     }
 
-    // 2. Nuevo usuario con Google -> creamos usuario + negocio + suscripción y va al onboarding
-    const createdUserId = await this.db.transaction(async (manager) => {
+    // 2. Nuevo usuario con Google
+    const created = await this.db.transaction(async (manager) => {
       const nuevoUsuario = manager.create(UsuarioEntity, {
         correo,
+        nombre: googleName,
         contrasenaHash: null,
         googleId,
-        onboardingCompleto: 0,
+        onboardingCompleto: cleanInvite ? 1 : 0,
+        ultimoNegocioId: null,
         ultimoAcceso: now,
         terminosAceptadosAt: now,
         terminosVersion: dto.terminosVersion?.trim() || CURRENT_TERMS_VERSION,
@@ -253,39 +334,77 @@ export class AuthService {
         modifiedBy: userId,
       });
 
+      if (cleanInvite) {
+        const joined = await redeemInvitationInTransaction(manager, {
+          userId,
+          userEmail: correo,
+          userNombre: googleName,
+          codigoOrToken: cleanInvite,
+        });
+        return { userId, negocioId: joined.negocioId };
+      }
+
       const plantillaDefecto = await manager.findOne(PlantillaEntity, {
         where: { codigo: DEFAULT_PDF_TEMPLATE, isActive: 1 },
         order: { id: 'ASC' },
       });
 
-      const negocio = manager.create(NegocioEntity, {
-        usuarioId: userId,
-        plantillaId: plantillaDefecto ? Number(plantillaDefecto.id) : null,
-        nombre: 'Mi Taller',
-        telefonoWhatsapp: null,
-        pais: 'CR',
-        moneda: 'CRC',
-        simboloMoneda: '₡',
-        terminoDocumento: 'PROFORMA',
-        impuestoNombre: 'IVA',
-        impuestoPorcentaje: 13,
-        aplicaImpuestoDefecto: 0,
-        datosPago: null,
-        logoUrl: null,
-        garantiaDefecto:
-          'Garantía de 90 días en mano de obra. Documento válido según vigencia indicada.',
-        validezDiasDefecto: 15,
-        siguienteConsecutivo: 1,
-        createdBy: userId,
-        modifiedBy: userId,
-        isActive: 1,
+      const negocio = await manager.save(
+        NegocioEntity,
+        manager.create(NegocioEntity, {
+          usuarioId: userId,
+          plantillaId: plantillaDefecto ? Number(plantillaDefecto.id) : null,
+          nombre: 'Mi Taller',
+          telefonoWhatsapp: null,
+          pais: 'CR',
+          moneda: 'CRC',
+          simboloMoneda: '₡',
+          terminoDocumento: 'PROFORMA',
+          impuestoNombre: 'IVA',
+          impuestoPorcentaje: 13,
+          aplicaImpuestoDefecto: 0,
+          datosPago: null,
+          logoUrl: null,
+          garantiaDefecto:
+            'Garantía de 90 días en mano de obra. Documento válido según vigencia indicada.',
+          validezDiasDefecto: 15,
+          siguienteConsecutivo: 1,
+          moduloCatalogo: 1,
+          moduloEquiposQr: 1,
+          siguienteEquipoSeq: 1,
+          createdBy: userId,
+          modifiedBy: userId,
+          isActive: 1,
+        }),
+      );
+      const negocioId = Number(negocio.id);
+
+      await manager.save(
+        NegocioMiembroEntity,
+        manager.create(NegocioMiembroEntity, {
+          negocioId,
+          usuarioId: userId,
+          rol: 'DUENO',
+          nombreMostrado: googleName,
+          estado: 'ACTIVO',
+          invitadoPor: null,
+          fechaUnion: now,
+          createdBy: userId,
+          modifiedBy: userId,
+          isActive: 1,
+        }),
+      );
+
+      await manager.update(UsuarioEntity, userId, {
+        ultimoNegocioId: negocioId,
       });
-      await manager.save(NegocioEntity, negocio);
 
       const suscripcion = manager.create(SuscripcionEntity, {
+        negocioId,
         usuarioId: userId,
         plan: BETA_FULL_ACCESS_ENABLED ? 'PRO' : 'GRATIS',
         limiteDocumentosMes: BETA_FULL_ACCESS_ENABLED ? null : 5,
+        limiteMiembros: null,
         fechaInicio: todayIsoDate(),
         fechaFin: null,
         estado: 'ACTIVA',
@@ -296,24 +415,42 @@ export class AuthService {
       });
       await manager.save(SuscripcionEntity, suscripcion);
 
-      return userId;
+      return { userId, negocioId };
     });
 
-    return this.buildSessionResponse(createdUserId, true);
+    return this.buildSessionResponse(created.userId, true, created.negocioId);
   }
 
   /**
-   * Renovación deslizante (sliding session de 90 días):
-   * Cada vez que el usuario abre la app con una sesión válida, actualizamos
-   * ULTIMO_ACCESO y devolvemos un nuevo JWT fresco. Si pasa 90 días sin
-   * ingresar, el token vence de forma natural y vuelve a pedir contraseña.
+   * Renovación deslizante (sliding session de 90 días) + contexto Multi-Tenant activo
    */
-  async getSession(userId: number) {
+  async getSession(userId: number, requestedNegocioId?: number | null) {
     await this.db.getRepository(UsuarioEntity).update(userId, {
       ultimoAcceso: new Date(),
       modifiedBy: userId,
     });
-    return this.buildSessionResponse(userId, true);
+    return this.buildSessionResponse(userId, true, requestedNegocioId);
+  }
+
+  async updateProfile(
+    userId: number,
+    dto: UpdateProfileDto,
+    requestedNegocioId?: number | null,
+  ) {
+    const cleanName = dto.nombre?.trim();
+    if (cleanName) {
+      await this.db.getRepository(UsuarioEntity).update(userId, {
+        nombre: cleanName,
+        modifiedBy: userId,
+      });
+      await this.db.query(
+        `UPDATE negocio_miembros
+         SET NOMBRE_MOSTRADO = ?, MODIFIED_BY = ?
+         WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
+        [cleanName, userId, userId],
+      );
+    }
+    return this.buildSessionResponse(userId, false, requestedNegocioId);
   }
 
   async changePassword(userId: number, dto: ChangePasswordDto) {
@@ -501,26 +638,95 @@ export class AuthService {
     const anonymizedEmail = `eliminado_${userId}_${Date.now()}@salcot.invalid`;
 
     await this.db.transaction(async (manager) => {
+      // Identificar únicamente los negocios donde este usuario es el único DUENO fundador
+      const ownedRows = await manager.query<Array<{ id: number }>>(
+        `SELECT n.ID AS id
+         FROM negocios n
+         WHERE n.IS_ACTIVE = 1
+           AND (
+             n.USUARIO_ID = ?
+             OR EXISTS (
+               SELECT 1 FROM negocio_miembros nm
+               WHERE nm.NEGOCIO_ID = n.ID
+                 AND nm.USUARIO_ID = ?
+                 AND nm.ROL = 'DUENO'
+                 AND nm.IS_ACTIVE = 1
+             )
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM negocio_miembros nm2
+             WHERE nm2.NEGOCIO_ID = n.ID
+               AND nm2.USUARIO_ID <> ?
+               AND nm2.ROL = 'DUENO'
+               AND nm2.ESTADO = 'ACTIVO'
+               AND nm2.IS_ACTIVE = 1
+           )`,
+        [userId, userId, userId],
+      );
+
+      const ownedNegocioIds = ownedRows.map((r) => Number(r.id));
+
+      // Desactivar todas las membresías de este usuario (en negocios propios y ajenos)
       await manager.query(
-        `UPDATE abonos SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
+        `UPDATE negocio_miembros
+         SET IS_ACTIVE = 0, ESTADO = 'SUSPENDIDO', MODIFIED_BY = ?
+         WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
         [userId, userId],
       );
-      await manager.query(
-        `UPDATE cotizaciones SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
-        [userId, userId],
-      );
-      await manager.query(
-        `UPDATE clientes SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
-        [userId, userId],
-      );
-      await manager.query(
-        `UPDATE negocios SET IS_ACTIVE = 0, LOGO_URL = NULL, MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
-        [userId, userId],
-      );
-      await manager.query(
-        `UPDATE suscripciones SET IS_ACTIVE = 0, ESTADO = 'CANCELADA', MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
-        [userId, userId],
-      );
+
+      // Solo desactivar los datos de negocios que le pertenecían exclusivamente a este usuario
+      if (ownedNegocioIds.length > 0) {
+        const placeholders = ownedNegocioIds.map(() => '?').join(',');
+        await manager.query(
+          `UPDATE abonos SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE NEGOCIO_ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+        await manager.query(
+          `UPDATE cotizacion_items SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE NEGOCIO_ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+        await manager.query(
+          `UPDATE cotizacion_metadatos SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE NEGOCIO_ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+        await manager.query(
+          `UPDATE cotizaciones SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE NEGOCIO_ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+        await manager.query(
+          `UPDATE clientes SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE NEGOCIO_ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+        await manager.query(
+          `UPDATE catalogo_items SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE NEGOCIO_ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+        await manager.query(
+          `UPDATE inventario_movimientos SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE NEGOCIO_ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+        await manager.query(
+          `UPDATE equipos SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE NEGOCIO_ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+        await manager.query(
+          `UPDATE equipo_historial SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE NEGOCIO_ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+        await manager.query(
+          `UPDATE negocio_invitaciones SET IS_ACTIVE = 0, ESTADO = 'REVOCADA', MODIFIED_BY = ? WHERE NEGOCIO_ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+        await manager.query(
+          `UPDATE negocios SET IS_ACTIVE = 0, LOGO_URL = NULL, MODIFIED_BY = ? WHERE ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+        await manager.query(
+          `UPDATE suscripciones SET IS_ACTIVE = 0, ESTADO = 'CANCELADA', MODIFIED_BY = ? WHERE NEGOCIO_ID IN (${placeholders}) AND IS_ACTIVE = 1`,
+          [userId, ...ownedNegocioIds],
+        );
+      }
+
       await manager.query(
         `UPDATE recuperaciones_contrasena SET IS_ACTIVE = 0, MODIFIED_BY = ? WHERE USUARIO_ID = ? AND IS_ACTIVE = 1`,
         [userId, userId],
@@ -528,8 +734,10 @@ export class AuthService {
 
       await manager.update(UsuarioEntity, userId, {
         correo: anonymizedEmail,
+        nombre: 'Cuenta eliminada',
         contrasenaHash: null,
         googleId: null,
+        ultimoNegocioId: null,
         fechaEliminacion: now,
         isActive: 0,
         modifiedBy: userId,
@@ -538,7 +746,7 @@ export class AuthService {
 
     return {
       ok: true,
-      message: 'Tu cuenta y todos los datos asociados han sido eliminados.',
+      message: 'Tu cuenta y todos tus datos personales han sido eliminados.',
     };
   }
 
@@ -555,9 +763,6 @@ export class AuthService {
           })
         : null;
 
-      // Seguridad + resiliencia ante compactación de IDs en TiDB:
-      // Si el ID del token ya no existe o ahora pertenece a otro correo tras renumerar,
-      // resolvemos al usuario por su correo firmado dentro del JWT.
       if (
         usuario &&
         tokenEmail &&
@@ -575,7 +780,14 @@ export class AuthService {
       if (!usuario || !usuario.correo) {
         throw new UnauthorizedException('Sesión inválida o expirada.');
       }
-      return { id: Number(usuario.id), correo: usuario.correo };
+      return {
+        id: Number(usuario.id),
+        correo: usuario.correo,
+        nombre: usuario.nombre ?? null,
+        ultimoNegocioId: usuario.ultimoNegocioId
+          ? Number(usuario.ultimoNegocioId)
+          : null,
+      };
     } catch {
       throw new UnauthorizedException('Sesión inválida o expirada.');
     }
@@ -623,7 +835,11 @@ export class AuthService {
     }
   }
 
-  private async buildSessionResponse(userId: number, includeToken = true) {
+  async buildSessionResponse(
+    userId: number,
+    includeToken = true,
+    requestedNegocioId?: number | null,
+  ) {
     const usuario = await this.db.getRepository(UsuarioEntity).findOne({
       where: { id: userId, isActive: 1 },
     });
@@ -631,8 +847,41 @@ export class AuthService {
       throw new UnauthorizedException('Usuario no encontrado.');
     }
 
+    const tenant = await resolveUserTenant(
+      this.db,
+      userId,
+      requestedNegocioId,
+    );
+
+    const misNegociosRows = await this.db.query<
+      Array<{
+        id: number;
+        miembroId: number;
+        nombre: string | null;
+        logoUrl: string | null;
+        rol: string | null;
+        nombreMostrado: string | null;
+      }>
+    >(
+      `SELECT n.ID AS id,
+              nm.ID AS miembroId,
+              n.NOMBRE AS nombre,
+              n.LOGO_URL AS logoUrl,
+              nm.ROL AS rol,
+              nm.NOMBRE_MOSTRADO AS nombreMostrado
+       FROM negocio_miembros nm
+       INNER JOIN negocios n ON n.ID = nm.NEGOCIO_ID AND n.IS_ACTIVE = 1
+       WHERE nm.USUARIO_ID = ?
+         AND nm.ESTADO = 'ACTIVO'
+         AND nm.IS_ACTIVE = 1
+       ORDER BY
+         CASE WHEN nm.ROL = 'DUENO' THEN 0 ELSE 1 END ASC,
+         nm.ID ASC`,
+      [userId],
+    );
+
     const negocio = await this.db.getRepository(NegocioEntity).findOne({
-      where: { usuarioId: userId, isActive: 1 },
+      where: { id: tenant.negocioId, isActive: 1 },
     });
 
     const plantillaNegocio = negocio?.plantillaId
@@ -644,34 +893,68 @@ export class AuthService {
           order: { id: 'ASC' },
         });
 
-    const suscripcion = await this.db.getRepository(SuscripcionEntity).findOne({
-      where: { usuarioId: userId, estado: 'ACTIVA', isActive: 1 },
+    let suscripcion = await this.db.getRepository(SuscripcionEntity).findOne({
+      where: { negocioId: tenant.negocioId, estado: 'ACTIVA', isActive: 1 },
       order: { id: 'DESC' },
     });
+
+    if (!suscripcion && negocio?.usuarioId) {
+      suscripcion = await this.db.getRepository(SuscripcionEntity).findOne({
+        where: {
+          usuarioId: Number(negocio.usuarioId),
+          estado: 'ACTIVA',
+          isActive: 1,
+        },
+        order: { id: 'DESC' },
+      });
+    }
 
     const [usoRow] = await this.db.query<Array<{ total: string | number }>>(
       `SELECT COUNT(*) AS total
        FROM cotizaciones
-       WHERE USUARIO_ID = ?
+       WHERE NEGOCIO_ID = ?
          AND IS_ACTIVE = 1
          AND DATE_CREATED >= DATE_FORMAT(CURDATE(), '%Y-%m-01')`,
-      [userId],
+      [tenant.negocioId],
     );
     const documentosUsadosMes = Number(usoRow?.total ?? 0);
+
+    const misNegocios = misNegociosRows.map((row) => ({
+      id: Number(row.id),
+      miembroId: Number(row.miembroId),
+      nombre: row.nombre ?? 'Mi Negocio',
+      logoUrl: row.logoUrl ?? '',
+      rol: normalizeRolNegocio(row.rol),
+      nombreMostrado:
+        row.nombreMostrado?.trim() ||
+        usuario.nombre?.trim() ||
+        usuario.correo!.split('@')[0],
+    }));
 
     const response: Record<string, unknown> = {
       usuario: {
         id: Number(usuario.id),
         correo: usuario.correo,
+        nombre: usuario.nombre ?? usuario.correo.split('@')[0],
         onboardingCompleto: Boolean(usuario.onboardingCompleto),
+        ultimoNegocioId: tenant.negocioId,
         ultimoAcceso: usuario.ultimoAcceso,
         terminosVersion: usuario.terminosVersion ?? null,
         tieneContrasena: Boolean(usuario.contrasenaHash),
         tieneGoogle: Boolean(usuario.googleId),
       },
+      rol: tenant.rol,
+      miembro: {
+        id: tenant.miembroId,
+        negocioId: tenant.negocioId,
+        rol: tenant.rol,
+        nombreMostrado: tenant.nombreMostrado,
+      },
+      misNegocios,
       negocio: negocio
         ? {
             id: Number(negocio.id),
+            miRol: tenant.rol,
             plantillaId: plantillaNegocio
               ? Number(plantillaNegocio.id)
               : negocio.plantillaId
@@ -700,6 +983,9 @@ export class AuthService {
             plantillaConfig: parseJsonRecord(negocio.plantillaConfig),
             validezDiasDefecto: Number(negocio.validezDiasDefecto ?? 15),
             siguienteConsecutivo: Number(negocio.siguienteConsecutivo ?? 1),
+            moduloCatalogo: negocio.moduloCatalogo !== 0,
+            moduloEquiposQr: negocio.moduloEquiposQr !== 0,
+            siguienteEquipoSeq: Number(negocio.siguienteEquipoSeq ?? 1),
           }
         : null,
       suscripcion: {
@@ -712,6 +998,11 @@ export class AuthService {
           BETA_FULL_ACCESS_ENABLED || suscripcion?.plan === 'PRO'
             ? null
             : Number(suscripcion?.limiteDocumentosMes ?? 5),
+        limiteMiembros:
+          suscripcion?.limiteMiembros !== null &&
+          suscripcion?.limiteMiembros !== undefined
+            ? Number(suscripcion.limiteMiembros)
+            : null,
         estado: suscripcion?.estado ?? 'ACTIVA',
         fechaInicio: suscripcion?.fechaInicio ?? todayIsoDate(),
         fechaFin: suscripcion?.fechaFin ?? null,

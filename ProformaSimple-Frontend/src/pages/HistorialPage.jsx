@@ -1,6 +1,6 @@
 import { createElement, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Search, Wallet, FilePlus2, FileText, Loader2 } from 'lucide-react'
+import { FilePlus2, FileText, Loader2, Search, SlidersHorizontal, Wallet } from 'lucide-react'
 import Pagination from '../components/Pagination.jsx'
 import Toast from '../components/Toast.jsx'
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
@@ -8,7 +8,7 @@ import HistorialKpis from '../components/historial/HistorialKpis.jsx'
 import HistorialMobileList from '../components/historial/HistorialMobileList.jsx'
 import HistorialTable from '../components/historial/HistorialTable.jsx'
 import { useAuth } from '../hooks/useAuth.js'
-import { cotizacionesApi } from '../services/profabApi.js'
+import { cotizacionesApi, negocioApi } from '../services/profabApi.js'
 
 const VIEW_TABS = [
   { key: 'historial', label: 'Historial de cotizaciones', icon: FileText },
@@ -28,7 +28,7 @@ const SALDOS_FILTERS = [
 ]
 
 export default function HistorialPage() {
-  const { negocio } = useAuth()
+  const { negocio, rol, esAdminODueno, puedeEditar, esSoloLectura } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const simbolo = negocio?.simboloMoneda || '₡'
   const moneda = negocio?.moneda || 'CRC'
@@ -43,7 +43,10 @@ export default function HistorialPage() {
 
   const [resumen, setResumen] = useState(null)
   const [items, setItems] = useState([])
+  const [miembrosEquipo, setMiembrosEquipo] = useState([])
+  const [creadoPorFilter, setCreadoPorFilter] = useState('')
   const [search, setSearch] = useState('')
+  const [showFilters, setShowFilters] = useState(false)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [loading, setLoading] = useState(true)
@@ -51,6 +54,22 @@ export default function HistorialPage() {
   const [error, setError] = useState('')
   const [toast, setToast] = useState(null)
   const [pendingDelete, setPendingDelete] = useState(null)
+
+  useEffect(() => {
+    if (rol === 'TECNICO') return
+    let active = true
+    negocioApi
+      .listarMiembros()
+      .then((list) => {
+        if (active) setMiembrosEquipo(Array.isArray(list) ? list : [])
+      })
+      .catch(() => {
+        if (active) setMiembrosEquipo([])
+      })
+    return () => {
+      active = false
+    }
+  }, [negocio?.id, rol])
 
   const handleSelectVista = (vistaKey) => {
     setPage(1)
@@ -95,7 +114,7 @@ export default function HistorialPage() {
     try {
       const [res, list] = await Promise.all([
         cotizacionesApi.resumen(),
-        cotizacionesApi.listar(filtro, search),
+        cotizacionesApi.listar(filtro, search, creadoPorFilter),
       ])
       setResumen(res)
       setItems(Array.isArray(list) ? list : [])
@@ -104,7 +123,7 @@ export default function HistorialPage() {
     } finally {
       setLoading(false)
     }
-  }, [filtro, search])
+  }, [filtro, search, creadoPorFilter, negocio?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const timer = setTimeout(loadData, search ? 240 : 0)
@@ -151,6 +170,8 @@ export default function HistorialPage() {
     }
   }
 
+  const showCreatorMeta = (esAdminODueno || esSoloLectura) && miembrosEquipo.length > 1
+
   return (
     <div className="profab-history space-y-3.5 md:space-y-5">
       <Toast toast={toast} onClose={() => setToast(null)} />
@@ -161,18 +182,22 @@ export default function HistorialPage() {
             Historial y saldos
           </h1>
           <p className="hidden sm:block text-sm text-[var(--salcot-text-muted)] mt-0.5">
-            Controla tus cotizaciones enviadas y los trabajos aprobados con saldo real
+            {rol === 'TECNICO'
+              ? 'Tus cotizaciones emitidas y trabajos aprobados con saldo real'
+              : 'Controla las cotizaciones del negocio y los trabajos aprobados con saldo real'}
           </p>
         </div>
 
-        <Link
-          to="/"
-          className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full profab-btn-primary text-white text-xs font-extrabold shrink-0"
-        >
-          <FilePlus2 className="w-4 h-4" />
-          <span>Nueva</span>
-          <span className="hidden sm:inline">cotización</span>
-        </Link>
+        {!esSoloLectura && (
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full profab-btn-primary text-white text-xs font-extrabold shrink-0"
+          >
+            <FilePlus2 className="w-4 h-4" />
+            <span>Nueva</span>
+            <span className="hidden sm:inline">cotización</span>
+          </Link>
+        )}
       </div>
 
       <HistorialKpis
@@ -182,7 +207,6 @@ export default function HistorialPage() {
         onNavigateFilter={handleNavigateFilter}
       />
 
-      {/* Tabs estilo YouTube Studio / Twitch */}
       <div
         role="tablist"
         aria-label="Cambiar entre historial y saldos"
@@ -209,36 +233,112 @@ export default function HistorialPage() {
         })}
       </div>
 
-      {/* Filtros pill estilo Spotify / YT Studio + buscador pill estilo Discord */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-3">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          {allowedFilters.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => handleSelectFilter(f.key)}
-              aria-pressed={filtro === f.key}
-              className="salcot-chip"
-            >
-              {f.label}
-            </button>
-          ))}
+      {/* Toolbar moderna de 1 sola fila: Buscador + Filtros */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-[var(--salcot-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              aria-label="Buscar cliente o por número de proforma"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
+              placeholder="Buscar cliente o #0001..."
+              className="salcot-input pl-10"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowFilters((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-bold cursor-pointer shrink-0 transition ${
+              showFilters || filtro !== allowedFilters[0].key || creadoPorFilter !== ''
+                ? 'bg-[var(--salcot-accent-soft)] border-[var(--salcot-accent)]/40 text-[var(--salcot-accent-text)]'
+                : 'salcot-btn-secondary'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <span className="hidden sm:inline">Filtros</span>
+            {(filtro !== allowedFilters[0].key ? 1 : 0) + (creadoPorFilter !== '' ? 1 : 0) > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-[var(--salcot-accent)] text-white text-[10px] font-extrabold leading-none">
+                {(filtro !== allowedFilters[0].key ? 1 : 0) + (creadoPorFilter !== '' ? 1 : 0)}
+              </span>
+            )}
+          </button>
         </div>
 
-        <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-[var(--salcot-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            aria-label="Buscar cliente o por número de proforma"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              setPage(1)
-            }}
-            placeholder="Buscar cliente o #0001..."
-            className="w-full pl-10 pr-4 py-2 rounded-full bg-[var(--salcot-surface)] border border-[var(--salcot-border)] text-sm text-[var(--salcot-text)] placeholder:text-[var(--salcot-placeholder)] focus:outline-none focus:border-[var(--salcot-accent)] transition"
-          />
-        </div>
+        {showFilters && (
+          <div className="profab-card p-3 space-y-2.5">
+            <div className={`grid gap-2 ${showCreatorMeta ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              <div>
+                <label
+                  htmlFor="historial-filter-estado"
+                  className="block text-[10px] font-extrabold uppercase tracking-wider text-[var(--salcot-text-muted)] mb-1 px-1"
+                >
+                  Estado
+                </label>
+                <select
+                  id="historial-filter-estado"
+                  value={filtro}
+                  onChange={(e) => handleSelectFilter(e.target.value)}
+                  className="salcot-input cursor-pointer"
+                >
+                  {allowedFilters.map((f) => (
+                    <option key={f.key} value={f.key}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {showCreatorMeta && (
+                <div>
+                  <label
+                    htmlFor="historial-filter-miembro"
+                    className="block text-[10px] font-extrabold uppercase tracking-wider text-[var(--salcot-text-muted)] mb-1 px-1"
+                  >
+                    Miembro
+                  </label>
+                  <select
+                    id="historial-filter-miembro"
+                    value={creadoPorFilter}
+                    onChange={(e) => {
+                      setCreadoPorFilter(e.target.value)
+                      setPage(1)
+                    }}
+                    className="salcot-input cursor-pointer"
+                  >
+                    <option value="">Todos</option>
+                    {miembrosEquipo.map((m) => (
+                      <option key={m.usuarioId} value={String(m.usuarioId)}>
+                        {m.nombreMostrado}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {(filtro !== allowedFilters[0].key || creadoPorFilter !== '') && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSelectFilter(allowedFilters[0].key)
+                    setCreadoPorFilter('')
+                    setPage(1)
+                  }}
+                  className="text-xs font-bold text-[var(--salcot-accent-text)] hover:underline cursor-pointer"
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {error && (
@@ -258,13 +358,13 @@ export default function HistorialPage() {
         <div className="profab-card p-10 text-center space-y-3">
           <p className="text-base font-extrabold text-[var(--salcot-text)]">
             {urlVista === 'saldos'
-              ? 'No tienes saldos activos en esta vista'
+              ? 'No hay saldos activos en esta vista'
               : 'No hay cotizaciones en esta vista'}
           </p>
           <p className="text-sm text-[var(--salcot-text-muted)] max-w-md mx-auto">
             {urlVista === 'saldos'
-              ? 'Aquí solo aparecen las cotizaciones que el cliente ya aprobó. Aprueba una cotización desde el historial para empezar a llevar sus abonos.'
-              : 'Crea tu primera proforma en menos de 30 segundos y envíala por WhatsApp.'}
+              ? 'Aquí solo aparecen las cotizaciones que el cliente ya aprobó.'
+              : 'Crea una proforma en menos de 30 segundos y envíala por WhatsApp.'}
           </p>
           {urlVista === 'saldos' ? (
             <button
@@ -275,13 +375,15 @@ export default function HistorialPage() {
               Ver historial de cotizaciones
             </button>
           ) : (
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 mt-2 px-5 py-2.5 rounded-full profab-btn-primary text-white text-xs font-extrabold"
-            >
-              <FilePlus2 className="w-4 h-4" />
-              Crear proforma
-            </Link>
+            !esSoloLectura && (
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 mt-2 px-5 py-2.5 rounded-full profab-btn-primary text-white text-xs font-extrabold"
+              >
+                <FilePlus2 className="w-4 h-4" />
+                Crear proforma
+              </Link>
+            )
           )}
         </div>
       ) : (
@@ -292,6 +394,8 @@ export default function HistorialPage() {
             simbolo={simbolo}
             moneda={moneda}
             busyId={busyId}
+            showCreator={showCreatorMeta}
+            canEdit={puedeEditar}
             onQuickApprove={handleQuickApprove}
             onDelete={handleDelete}
           />
@@ -300,6 +404,8 @@ export default function HistorialPage() {
             simbolo={simbolo}
             moneda={moneda}
             busyId={busyId}
+            showCreator={showCreatorMeta}
+            canEdit={puedeEditar}
             onQuickApprove={handleQuickApprove}
             onDelete={handleDelete}
           />
@@ -324,7 +430,7 @@ export default function HistorialPage() {
         title="¿Eliminar cotización?"
         message={
           pendingDelete
-            ? `Se eliminará ${pendingDelete.consecutivoLabel} de ${pendingDelete.clienteNombre} de tu historial.`
+            ? `Se eliminará ${pendingDelete.consecutivoLabel} de ${pendingDelete.clienteNombre} del historial.`
             : ''
         }
         confirmLabel="Eliminar"

@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, Loader2, Sparkles } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { AlertTriangle, ArrowLeft, Copy, Loader2, Sparkles } from 'lucide-react'
 import Toast from '../components/Toast.jsx'
 import PdfPreviewDialog from '../components/common/PdfPreviewDialog.jsx'
+import CatalogoPickerModal from '../components/cotizaciones/CatalogoPickerModal.jsx'
+import ClonarCotizacionModal from '../components/cotizaciones/ClonarCotizacionModal.jsx'
 import QuoteClienteSection from '../components/cotizaciones/QuoteClienteSection.jsx'
 import QuoteLineasSection from '../components/cotizaciones/QuoteLineasSection.jsx'
 import QuoteTotalesSidebar from '../components/cotizaciones/QuoteTotalesSidebar.jsx'
 import { useAuth } from '../hooks/useAuth.js'
+import { useInventoryModules } from '../hooks/useInventoryModules.js'
 import {
   DEFAULT_TEMPLATE_ID,
   getTemplateById,
@@ -15,7 +18,14 @@ import {
 import { clientesApi, cotizacionesApi } from '../services/profabApi.js'
 import { formatConsecutivo, todayIsoDate } from '../utils/formatters.js'
 
-const EMPTY_LINE = { descripcion: '', cantidad: '1', precioUnitario: '' }
+const EMPTY_LINE = {
+  descripcion: '',
+  cantidad: '1',
+  precioUnitario: '',
+  catalogoItemId: null,
+  equipoId: null,
+  unidad: '',
+}
 
 function roundMoney(amount) {
   return Math.round((amount + Number.EPSILON) * 100) / 100
@@ -27,13 +37,16 @@ function quoteLine(item) {
   const monto = roundMoney(cantidad * precioUnitario)
   const valid =
     /^\d+(?:\.\d{1,3})?$/.test(item.cantidad) &&
-    cantidad >= 1 &&
+    cantidad >= 0.001 &&
     /^\d+(?:\.\d{1,2})?$/.test(item.precioUnitario) &&
     precioUnitario >= 0.01 &&
     precioUnitario <= 999999999999.99 &&
     monto > 0 &&
     monto <= 999999999999.99
   return {
+    catalogoItemId: item.catalogoItemId || null,
+    equipoId: item.equipoId || null,
+    unidad: item.unidad || '',
     descripcion: item.descripcion.trim(),
     cantidad,
     precioUnitario,
@@ -43,8 +56,11 @@ function quoteLine(item) {
 
 export default function CrearCotizacionPage() {
   const { id: editId } = useParams()
+  const location = useLocation()
+  const prefillQuote = !editId ? location.state?.prefillQuote || null : null
   const isEditing = Boolean(editId)
   const { negocio, suscripcion, refreshSession } = useAuth()
+  const { modules: invModules } = useInventoryModules()
   const navigate = useNavigate()
 
   const simbolo = negocio?.simboloMoneda || '₡'
@@ -58,18 +74,42 @@ export default function CrearCotizacionPage() {
   const [fechaEmision, setFechaEmision] = useState(todayIsoDate())
 
   const [clientes, setClientes] = useState([])
+  const [frequentItems, setFrequentItems] = useState([])
   const [showSuggestions, setShowSuggestions] = useState(false)
+  const [showCloneModal, setShowCloneModal] = useState(false)
 
   const [clienteId, setClienteId] = useState(null)
-  const [clienteNombre, setClienteNombre] = useState('')
+  const [clienteNombre, setClienteNombre] = useState(() => prefillQuote?.clienteNombre || '')
   const [clienteCodigo, setClienteCodigo] = useState('')
   const [clienteCompania, setClienteCompania] = useState('')
   const [clienteDireccion, setClienteDireccion] = useState('')
   const [clienteCiudad, setClienteCiudad] = useState('')
   const [clienteCorreo, setClienteCorreo] = useState('')
-  const [clienteTelefono, setClienteTelefono] = useState('')
-  const [descripcionGeneral, setDescripcionGeneral] = useState('')
-  const [items, setItems] = useState([EMPTY_LINE])
+  const [clienteTelefono, setClienteTelefono] = useState(() => prefillQuote?.clienteTelefono || '')
+  const [descripcionGeneral, setDescripcionGeneral] = useState(
+    () => prefillQuote?.descripcionGeneral || '',
+  )
+  const [items, setItems] = useState(() => {
+    if (Array.isArray(prefillQuote?.items) && prefillQuote.items.length > 0) {
+      return prefillQuote.items.map((it) => ({
+        catalogoItemId: it.catalogoItemId || null,
+        equipoId: it.equipoId || null,
+        unidad: String(it.unidad || ''),
+        descripcion: String(it.descripcion || ''),
+        cantidad: String(it.cantidad || '1'),
+        precioUnitario: String(it.precioUnitario || ''),
+      }))
+    }
+    if (prefillQuote?.itemDescripcion) {
+      return [
+        {
+          ...EMPTY_LINE,
+          descripcion: prefillQuote.itemDescripcion,
+        },
+      ]
+    }
+    return [EMPTY_LINE]
+  })
   const [aplicaImpuesto, setAplicaImpuesto] = useState(Boolean(negocio?.aplicaImpuestoDefecto))
   const [otrosMonto, setOtrosMonto] = useState('')
   const [tieneAdelanto, setTieneAdelanto] = useState(false)
@@ -98,6 +138,7 @@ export default function CrearCotizacionPage() {
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
+  const [showCatalogPicker, setShowCatalogPicker] = useState(false)
   const previewDialog = useRef(null)
 
   useEffect(() => {
@@ -121,6 +162,9 @@ export default function CrearCotizacionPage() {
         setItems(
           Array.isArray(data.items) && data.items.length > 0
             ? data.items.map((it) => ({
+                catalogoItemId: it.catalogoItemId || null,
+                equipoId: it.equipoId || null,
+                unidad: it.unidad || '',
                 descripcion: it.descripcion || '',
                 cantidad: String(it.cantidad ?? 1),
                 precioUnitario: String(it.precioUnitario ?? it.monto ?? ''),
@@ -165,7 +209,11 @@ export default function CrearCotizacionPage() {
       .listar()
       .then((list) => setClientes(Array.isArray(list) ? list : []))
       .catch(() => {})
-  }, [])
+    cotizacionesApi
+      .itemsFrecuentes()
+      .then((list) => setFrequentItems(Array.isArray(list) ? list : []))
+      .catch(() => {})
+  }, [negocio?.id])
 
   const filteredClients = useMemo(() => {
     const q = clienteNombre.trim().toLowerCase()
@@ -283,6 +331,39 @@ export default function CrearCotizacionPage() {
     }
   }
 
+  const handleCloneQuote = (full) => {
+    if (!full) return
+    setClienteId(full.clienteId || null)
+    setClienteNombre(full.clienteNombre || '')
+    setClienteCodigo(full.clienteCodigo || '')
+    setClienteCompania(full.clienteCompania || '')
+    setClienteDireccion(full.clienteDireccion || '')
+    setClienteCiudad(full.clienteCiudad || '')
+    setClienteCorreo(full.clienteCorreo || '')
+    setClienteTelefono(full.clienteTelefono || '')
+    setDescripcionGeneral(full.descripcionGeneral || '')
+    if (full.notasGarantia != null) setNotasGarantia(full.notasGarantia)
+    setAplicaImpuesto(Boolean(full.aplicaImpuesto))
+    setOtrosMonto(full.otrosMonto ? String(full.otrosMonto) : '')
+    if (full.validezDias) setValidezDias(full.validezDias)
+    if (Array.isArray(full.items) && full.items.length > 0) {
+      setItems(
+        full.items.map((it) => ({
+          catalogoItemId: it.catalogoItemId || null,
+          equipoId: it.equipoId || null,
+          unidad: String(it.unidad || ''),
+          descripcion: String(it.descripcion || ''),
+          cantidad: String(it.cantidad || '1'),
+          precioUnitario: String(it.precioUnitario || ''),
+        })),
+      )
+    }
+    setToast({
+      type: 'success',
+      message: `${full.consecutivoLabel} clonada. Ajusta lo que necesites y guárdala.`,
+    })
+  }
+
   const handleSave = async (openWhatsApp, options = {}) => {
     if (!clienteNombre.trim()) {
       setToast({ type: 'error', message: 'Escribe el nombre del cliente para continuar.' })
@@ -352,11 +433,16 @@ export default function CrearCotizacionPage() {
       impuestoNombre: negocio?.impuestoNombre || 'IVA',
       impuestoPorcentaje: impuestoPct,
       otrosMonto: otrosNum > 0 ? otrosNum : 0,
-      items: validItems.map(({ descripcion, cantidad, precioUnitario }) => ({
-        descripcion,
-        cantidad,
-        precioUnitario,
-      })),
+      items: validItems.map(
+        ({ catalogoItemId, equipoId, unidad, descripcion, cantidad, precioUnitario }) => ({
+          ...(catalogoItemId ? { catalogoItemId } : {}),
+          ...(equipoId ? { equipoId } : {}),
+          ...(unidad ? { unidad } : {}),
+          descripcion,
+          cantidad,
+          precioUnitario,
+        }),
+      ),
     }
 
     setSaving(true)
@@ -452,7 +538,7 @@ export default function CrearCotizacionPage() {
               : `Plantilla ${activeTemplate.nombre}`}
           </p>
         </div>
-        {isEditing && (
+        {isEditing ? (
           <Link
             to={`/cotizaciones/${editId}`}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full salcot-btn-secondary text-xs font-bold shrink-0"
@@ -460,6 +546,16 @@ export default function CrearCotizacionPage() {
             <ArrowLeft className="w-3.5 h-3.5" />
             Volver
           </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowCloneModal(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full salcot-btn-secondary text-xs font-bold shrink-0 cursor-pointer"
+          >
+            <Copy className="w-3.5 h-3.5 text-[var(--salcot-accent-text)]" />
+            <span>Clonar</span>
+            <span className="hidden sm:inline">cotización</span>
+          </button>
         )}
       </div>
 
@@ -542,13 +638,29 @@ export default function CrearCotizacionPage() {
             />
           </div>
 
-          <div className="profab-card overflow-hidden">
+          <div className="profab-card overflow-visible">
             <QuoteLineasSection
               items={items}
               lines={lines}
               simbolo={simbolo}
               moneda={moneda}
+              frequentItems={frequentItems}
+              onSelectFrequentItem={(index, freq) =>
+                setItems((prev) =>
+                  prev.map((row, i) =>
+                    i === index
+                      ? {
+                          ...row,
+                          descripcion: freq.descripcion,
+                          precioUnitario: String(freq.precioUnitario ?? ''),
+                          catalogoItemId: freq.catalogoItemId || row.catalogoItemId || null,
+                        }
+                      : row,
+                  ),
+                )
+              }
               onAddLine={() => setItems((prev) => [...prev, EMPTY_LINE])}
+              onOpenCatalog={invModules.catalogoStock ? () => setShowCatalogPicker(true) : undefined}
               onUpdateLine={(index, field, value) =>
                 setItems((prev) => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)))
               }
@@ -590,6 +702,38 @@ export default function CrearCotizacionPage() {
           onPreview={handlePreview}
         />
       </div>
+
+      <CatalogoPickerModal
+        key={showCatalogPicker ? 'catalog-open' : 'catalog-closed'}
+        open={showCatalogPicker}
+        simbolo={simbolo}
+        moneda={moneda}
+        onClose={() => setShowCatalogPicker(false)}
+        onSelect={(prod) => {
+          const newLine = {
+            catalogoItemId: prod.id,
+            equipoId: null,
+            unidad: prod.unidad || '',
+            descripcion: `${prod.nombre}${prod.sku ? ` (${prod.sku})` : ''}`,
+            cantidad: '1',
+            precioUnitario: String(prod.precioVenta || ''),
+          }
+          setItems((prev) => {
+            if (prev.length === 1 && !prev[0].descripcion.trim() && !prev[0].precioUnitario) {
+              return [newLine]
+            }
+            return [...prev, newLine]
+          })
+        }}
+      />
+      <ClonarCotizacionModal
+        key={showCloneModal ? 'clone-open' : 'clone-closed'}
+        open={showCloneModal}
+        simbolo={simbolo}
+        moneda={moneda}
+        onClose={() => setShowCloneModal(false)}
+        onSelectQuote={handleCloneQuote}
+      />
     </div>
   )
 }

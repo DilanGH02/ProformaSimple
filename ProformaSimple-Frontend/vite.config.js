@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      allowedHosts: true,
       proxy: {
         '/api': {
           target: PROFORMASIMPLE_BACKEND_URL || 'http://127.0.0.1:3010',

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import TemplateCarousel from '../components/TemplateCarousel.jsx'
 import PdfPreviewDialog from '../components/common/PdfPreviewDialog.jsx'
+import ModulosConfigCard from '../components/inventario/ModulosConfigCard.jsx'
 import YesNoToggle from '../components/common/YesNoToggle.jsx'
 import { PaymentMethodsFields } from '../components/negocio/NegocioPagosTab.jsx'
 import { MAX_LOGO_SIZE_BYTES, MAX_LOGO_SIZE_MB } from '../config/logo.js'
@@ -86,6 +87,8 @@ export default function OnboardingPage() {
     vendedorDefecto: negocio?.vendedorDefecto || '',
     notaLegalDefecto: negocio?.notaLegalDefecto || '',
     validezDiasDefecto: negocio?.validezDiasDefecto ?? 15,
+    moduloCatalogo: negocio?.moduloCatalogo !== false,
+    moduloEquiposQr: negocio?.moduloEquiposQr !== false,
   }))
   const [tplConfig, setTplConfig] = useState(() => ({
     ordenCompraDefecto: negocio?.plantillaConfig?.ordenCompraDefecto || '',
@@ -624,6 +627,19 @@ export default function OnboardingPage() {
                       </label>
                     </div>
                   </div>
+
+                  <ModulosConfigCard
+                    modules={{
+                      catalogoStock: form.moduloCatalogo,
+                      equiposQr: form.moduloEquiposQr,
+                    }}
+                    onChangeModule={(key, val) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        [key === 'catalogoStock' ? 'moduloCatalogo' : 'moduloEquiposQr']: val,
+                      }))
+                    }
+                  />
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--salcot-border)]">
@@ -763,7 +779,7 @@ export default function OnboardingPage() {
                     </h2>
                   </div>
                   <p className="text-xs text-[var(--salcot-text-muted)]">
-                    Activa solo los campos que usa tu negocio al cotizar.
+                    Activa solo los campos que usa tu negocio y, si quieres, deja un valor prellenado.
                   </p>
                 </div>
 
@@ -812,7 +828,7 @@ export default function OnboardingPage() {
                               placeholder={field.placeholder}
                               value={currentVal}
                               onChange={(e) => handleFieldChange(e.target.value)}
-                              className="salcot-input text-xs sm:text-sm"
+                              className="salcot-input !bg-[var(--salcot-surface)] !border-[var(--salcot-border-strong)] text-xs sm:text-sm"
                             />
                           ) : (
                             <input
@@ -821,7 +837,7 @@ export default function OnboardingPage() {
                               placeholder={field.placeholder}
                               value={currentVal}
                               onChange={(e) => handleFieldChange(e.target.value)}
-                              className="salcot-input text-xs sm:text-sm"
+                              className="salcot-input !bg-[var(--salcot-surface)] !border-[var(--salcot-border-strong)] text-xs sm:text-sm"
                             />
                           ))}
                       </div>
