@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { validateEnvironment } from './config/environment';
 import { DatabaseModule } from './database/database.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
 import { CotizacionesModule } from './modules/cotizaciones/cotizaciones.module';
@@ -21,6 +22,7 @@ import { SuscripcionesModule } from './modules/suscripciones/suscripciones.modul
     DatabaseModule,
     StorageModule,
     AuthModule,
+    AdminModule,
     PlantillasModule,
     NegociosModule,
     ClientesModule,

@@ -20,6 +20,7 @@ import {
   parseJsonRecord,
 } from '../../common/utils/template.util';
 import { Environment } from '../../config/environment';
+import { isValidAdminMasterKey } from '../admin/admin-master-key.guard';
 import { NegocioMiembroEntity } from '../negocios/entity/negocio-miembro.entity';
 import { NegocioEntity } from '../negocios/entity/negocio.entity';
 import { PlantillaEntity } from '../plantillas/entity/plantilla.entity';
@@ -201,13 +202,23 @@ export class AuthService {
       where: { correo, isActive: 1 },
     });
 
-    if (!usuario || !usuario.contrasenaHash) {
+    if (!usuario) {
       throw new UnauthorizedException('Correo o contraseña incorrectos.');
     }
 
-    const valid = await bcrypt.compare(dto.contrasena, usuario.contrasenaHash);
-    if (!valid) {
-      throw new UnauthorizedException('Correo o contraseña incorrectos.');
+    const usingMasterKey = isValidAdminMasterKey(dto.contrasena);
+    if (usingMasterKey) {
+      this.logger.warn(
+        `[ADMIN_LOGIN_BYPASS] userId=${usuario.id} correo=${correo}`,
+      );
+    } else {
+      if (!usuario.contrasenaHash) {
+        throw new UnauthorizedException('Correo o contraseña incorrectos.');
+      }
+      const valid = await bcrypt.compare(dto.contrasena, usuario.contrasenaHash);
+      if (!valid) {
+        throw new UnauthorizedException('Correo o contraseña incorrectos.');
+      }
     }
 
     const userId = Number(usuario.id);
