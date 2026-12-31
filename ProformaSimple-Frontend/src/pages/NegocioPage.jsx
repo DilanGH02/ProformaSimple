@@ -83,7 +83,7 @@ export default function NegocioPage() {
     negocio,
     usuario,
     rol,
-    negociosDisponibles,
+    misNegocios = [],
     suscripcion,
     esAdminODueno,
     setSession,
@@ -127,7 +127,8 @@ export default function NegocioPage() {
   const [deletingBiz, setDeletingBiz] = useState(false)
 
   const tieneContrasena = Boolean(usuario?.tieneContrasena)
-  const canDeleteCurrentBiz = rol === 'DUENO' && negociosDisponibles.length > 1
+  const canDeleteCurrentBiz =
+    rol === 'DUENO' && Array.isArray(misNegocios) && misNegocios.length > 1
 
   const handleConfirmDeleteBiz = async (e) => {
     e.preventDefault()
