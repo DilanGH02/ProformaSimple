@@ -1,3 +1,5 @@
+import { getPublicWebOrigin } from '../utils/publicOrigin.js'
+
 const STORAGE_KEY = 'salcot_proto_inventario_v2'
 const MODULES_KEY = 'salcot_proto_modulos_v1'
 export const MODULES_EVENT = 'salcot:modules-changed'
@@ -226,11 +228,7 @@ export function getEquipoEstado(proximoVencimiento) {
 }
 
 export function getPublicQrUrl(codigoQr) {
-  const origin =
-    typeof window !== 'undefined' && window.location?.origin
-      ? window.location.origin
-      : 'https://salcot.pages.dev'
-  return `${origin}/q/${encodeURIComponent(codigoQr)}`
+  return `${getPublicWebOrigin()}/q/${encodeURIComponent(codigoQr)}`
 }
 
 export function buildPresetData(presetId = 'SERVICIOS') {

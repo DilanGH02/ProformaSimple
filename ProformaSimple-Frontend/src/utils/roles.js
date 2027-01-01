@@ -1,3 +1,5 @@
+import { getPublicWebOrigin } from './publicOrigin.js'
+
 export const ROLES_META = {
   DUENO: {
     id: 'DUENO',
@@ -44,11 +46,7 @@ export function getRolMeta(rol) {
 }
 
 export function buildInviteUrl(tokenOrCode) {
-  const origin =
-    typeof window !== 'undefined' && window.location?.origin
-      ? window.location.origin
-      : 'https://salcot.pages.dev'
-  return `${origin}/invitacion/${encodeURIComponent(tokenOrCode)}`
+  return `${getPublicWebOrigin()}/invitacion/${encodeURIComponent(tokenOrCode)}`
 }
 
 export function buildWhatsAppInviteHref({ negocioNombre, rol, codigo, token }) {
