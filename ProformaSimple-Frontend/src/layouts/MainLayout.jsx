@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react'
 import Toast from '../components/Toast.jsx'
+import WhatsNewModal from '../components/common/WhatsNewModal.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 import { useInventoryModules } from '../hooks/useInventoryModules.js'
 import { useTheme } from '../hooks/useTheme.js'
@@ -180,6 +181,7 @@ export default function MainLayout() {
   return (
     <div className="profab-shell min-h-screen profab-canvas flex flex-col">
       <Toast toast={toast} onClose={() => setToast(null)} />
+      <WhatsNewModal />
 
       {/* HEADER SUPERIOR ESTILO YOUTUBE STUDIO / TWITCH */}
       <header className="profab-header sticky top-0 z-40">
